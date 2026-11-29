@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>敬新 · 歌词操作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/lyric-section-merger.css?v=44">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M15 7H9.5V33H15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M25 7h5.5V33H25" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M18.5 20h3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>敬新 · 歌词操作台</h1>
+      <p>填段落内容 · 排段落顺序 · 生成完整歌词</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="save-status" id="saveStatus">草稿自动保存</span>
+    <button type="button" class="btn ghost" id="btnReset">清空全部</button>
+  </div>
+</header>
+
+<main class="workbench">
+
+  <!-- ===== 面板 01：段落内容 ===== -->
+  <section class="panel" aria-labelledby="h-content">
+    <div class="panel-head">
+      <h2 id="h-content">01 段落内容</h2>
+      <span class="tip-i" tabindex="0" role="note" data-tip="每换一行，歌词就换一行；第二、三段在结构出现第 2、3 处时启用；对照：同字蓝、异字红、多出的字黄、整行相同则整行绿。">!</span>
+    </div>
+    <div class="panel-body" id="contentList"></div>
+  </section>
+
+  <!-- ===== 面板 02：段落结构 ===== -->
+  <section class="panel" aria-labelledby="h-structure">
+    <div class="panel-head">
+      <h2 id="h-structure">02 段落结构</h2>
+      <span class="tip-i" tabindex="0" role="note" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉。">!</span>
+    </div>
+    <div class="panel-body">
+      <div class="presets presets-top">
+        <button type="button" class="btn" data-preset="basic">基础</button>
+        <button type="button" class="btn" data-preset="classic">经典</button>
+        <button type="button" class="btn" data-preset="full">完全</button>
+      </div>
+      <div class="bridge-tools" id="bridgeTools">
+        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" data-tip="序号留空＝全部；多个用「、」隔开；已经有桥的位置会自动跳过。">!</span>追加 <span class="st-tag" style="color:#88b39b">[Bridge]</span></span>
+        <div class="bridge-opts">
+          <div class="bridge-row" data-brow="beforeVerse">
+            <span class="opt-text">添加到第</span>
+            <input type="text" class="bridge-nth" id="bridgeVerseNth" inputmode="numeric" placeholder="全部" aria-label="第几段 Verse 之前，可填多个用、隔开">
+            <span class="opt-text">[Verse] 前</span>
+            <button type="button" class="bridge-add" id="bridgeAddVerse">添加</button>
+          </div>
+          <div class="bridge-row" data-brow="beforePC">
+            <span class="opt-text">添加到第</span>
+            <input type="text" class="bridge-nth" id="bridgePCNth" inputmode="numeric" placeholder="全部" aria-label="第几段 Pre-Chorus 之前，可填多个用、隔开">
+            <span class="opt-text">[Pre-Chorus] 前</span>
+            <button type="button" class="bridge-add" id="bridgeAddPC">添加</button>
+          </div>
+          <div class="bridge-row" data-brow="beforeChorus">
+            <span class="opt-text">添加到第</span>
+            <input type="text" class="bridge-nth" id="bridgeChorusNth" inputmode="numeric" placeholder="全部" aria-label="第几段 Chorus 之前，可填多个用、隔开">
+            <span class="opt-text">[Chorus] 前</span>
+            <button type="button" class="bridge-add" id="bridgeAddChorus">添加</button>
+          </div>
+        </div>
+        <p class="bridge-tip" id="bridgeTip">先在上方选一套预设结构，再追加 Bridge</p>
+      </div>
+      <ol class="structure-list" id="structureList"></ol>
+      <p class="hint" id="structureEmpty">请选择结构</p>
+    </div>
+  </section>
+
+  <!-- ===== 面板 03：完整歌词 ===== -->
+  <section class="panel lyric-panel" aria-labelledby="h-lyric">
+    <div class="panel-head">
+      <h2 id="h-lyric">03 完整歌词</h2>
+      <div class="lyric-actions">
+        <button type="button" class="btn primary" id="btnCopy">复制歌词</button>
+        <button type="button" class="btn ghost" id="btnDownload">下载 .txt</button>
+      </div>
+    </div>
+    <div class="options">
+      <span class="tip-i tip-i-sm" tabindex="0" role="note" data-tip="段落标题带中文名时补在标签后；导出跳过空段落时仍保留前奏、间奏、尾奏。">!</span>
+      <label class="opt"><input type="checkbox" id="optCn"> 段落标题带中文名</label>
+      <label class="opt"><input type="checkbox" id="optSkip"> 导出跳过空段落</label>
+    </div>
+    <div class="stats" id="stats">0 段 · 0 行 · 0 字</div>
+    <div class="sheet-wrap">
+      <div class="sheet" id="lyricSheet"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">© BJ_Xin白敬新 · 版权所有</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/lyric-section-merger.js?v=44"></script>
+</body>
+</html>
