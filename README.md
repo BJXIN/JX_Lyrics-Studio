@@ -11,7 +11,6 @@
 ## 1. 目录结构
 
 ```
-JX_Lyrics-Studio/
 ├── index.html                    主页面（三栏工作台骨架 + 外链 css/js，带 ?v= 版本号）
 ├── css/
 │   └── lyric-section-merger.css  全部样式（深色录音室风 + 稿纸质感）
