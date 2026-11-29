@@ -11,14 +11,14 @@
 ## 1. 目录结构
 
 ```
-D:\Downloads\JX_Lyrics-Studio\
+JX_Lyrics-Studio/
 ├── index.html                    主页面（三栏工作台骨架 + 外链 css/js，带 ?v= 版本号）
-├── css\
+├── css/
 │   └── lyric-section-merger.css  全部样式（深色录音室风 + 稿纸质感）
-├── js\
+├── js/
 │   └── lyric-section-merger.js   全部逻辑（状态、渲染、拖拽、对比着色、导出）
 ├── README.md                     本文件
-└── _backup\                      上一个版本的备份（只保留一套），不参与运行
+└── _backup/                      上一个版本的备份（只保留一套），不参与运行
 ```
 
 > `index.html` 里两个资源都带 `?v=NN`。**每次改动 css/js/html 后必须把 NN 加 1**，否则 Edge 会吃缓存，看到的还是旧页面。
@@ -193,7 +193,7 @@ state = {
 4. **每次改完跑一遍检查**：
    - 语法：`node --check js\lyric-section-merger.js`
    - 冗余：扫描未使用的 CSS 类、JS 死函数、只声明一次的变量、HTML 缺失的 id
-   - 浏览器实测：`file:///D:/Downloads/JX_Lyrics-Studio/index.html`，Ctrl+Shift+R 强制刷新
+   - 浏览器实测：用 `file:///` 打开本目录下的 `index.html`，Ctrl+Shift+R 强制刷新
 5. **文案风格**：说明文字精简、按「；」断句、全部居中；不使用 emoji，图标一律用内联 SVG 或 CSS。
 6. **命名**：主文件 `index.html`，样式 `css/lyric-section-merger.css`，脚本 `js/lyric-section-merger.js`，三处引用保持一致。
 
