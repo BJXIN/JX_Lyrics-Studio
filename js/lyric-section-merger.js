@@ -3,12 +3,12 @@
 
   /* ===== 段落类型定义 ===== */
   var TYPES = [
-    {id:'intro',     label:'Intro',      cn:'前奏', tag:'#7a8794', ink:'#666c73', ph:'氛围、动机或一句开场白'},
+    {id:'intro',     label:'Intro',      cn:'前奏', tag:'#7a8794', ink:'#666c73', noInput:true, emptyTip:'（前奏，无需填写）'},
     {id:'preverse',  label:'Pre-Verse',  cn:'预主歌',    tag:'#8ba0b0', ink:'#5b6f7d', ph:'进入主歌之前的铺垫'},
     {id:'verse',     label:'Verse',      cn:'主歌',      tag:'#9ab6cb', ink:'#4d6a82', ph:'叙事与铺陈，交代场景与情绪'},
     {id:'prechorus', label:'Pre-Chorus', cn:'预副歌',    tag:'#cf9870', ink:'#9a5a2e', ph:'把情绪往上顶的过渡句'},
     {id:'chorus',    label:'Chorus',     cn:'副歌',      tag:'#e0a63f', ink:'#a3741a', ph:'记忆点、核心情绪与重复句'},
-    {id:'interlude', label:'Interlude',  cn:'间奏',      tag:'#a3aab1', ink:'#586066', ph:'段落之间的留白、器乐短句或插句', noInput:true},
+    {id:'interlude', label:'Interlude',  cn:'间奏',      tag:'#a3aab1', ink:'#586066', noInput:true, emptyTip:'（间奏，无需填写）'},
     {id:'bridge',    label:'Bridge',     cn:'桥',        tag:'#88b39b', ink:'#3f6d55', ph:'视角、节奏或情绪的转折'},
     {id:'outro',     label:'Outro',      cn:'尾奏/结尾', tag:'#7a8794', ink:'#666c73', ph:'收束、回响或余韵'}
   ];
@@ -19,10 +19,11 @@
   var LEGACY_KEYS = ['lyric-section-merger:v3', 'lyric-section-merger:v2', 'lyric-section-merger:v1'];
   var MAX_SECTIONS = 24;
 
+  /* 两套预设：经典＝最简结构，完全＝13 段（多 Pre-Chorus 与桥后副歌）；
+     两套第一段 [Verse] 前都带一段带锁的 [Pre-Verse]（＝默认单），选双时再补第二段 */
   var PRESETS = {
-    full:    ['intro','preverse','verse','prechorus','chorus','interlude','preverse','verse','prechorus','chorus','bridge','prechorus','chorus','outro'],
-    classic: ['intro','verse','prechorus','chorus','interlude','verse','prechorus','chorus','bridge','prechorus','chorus','outro'],
-    basic:   ['intro','verse','chorus','interlude','verse','chorus','bridge','chorus','outro']
+    full:    ['intro','preverse','verse','prechorus','chorus','interlude','verse','prechorus','chorus','bridge','prechorus','chorus','outro'],
+    classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro']
   };
 
   /* ===== DOM ===== */
@@ -36,6 +37,10 @@
   var elBridgeAddChorus = document.getElementById('bridgeAddChorus');
   var elBridgeTip = document.getElementById('bridgeTip');
   var elBridgeTools = document.getElementById('bridgeTools');
+  var elPvTools = document.getElementById('pvTools');
+  var elPvTipI = document.getElementById('pvTipI');
+  var elPvSingle = document.getElementById('pvSingle');
+  var elPvDual = document.getElementById('pvDual');
   var elEmpty = document.getElementById('structureEmpty');
   var elSheet = document.getElementById('lyricSheet');
   var elStats = document.getElementById('stats');
@@ -56,6 +61,7 @@
     return {
       texts: texts,
       sections: PRESETS.classic.map(mkSection),
+      presetKey: null,
       showCn: false,
       skipEmpty: true,
       dualOn: { preverse: false, verse: false, prechorus: false, chorus: false, bridge: false },
@@ -87,41 +93,43 @@
     }
     return null;
   }
+  function isObject(v){ return !!v && typeof v === 'object'; }
+  /* 把存档里同键的字符串搬进 target（键以 target 为准，多余字段忽略） */
+  function mergeStrings(target, src){
+    if(!isObject(src)) return;
+    Object.keys(target).forEach(function(k){
+      if(typeof src[k] === 'string') target[k] = src[k];
+    });
+  }
+  /* 把存档里同键的真值搬进 target */
+  function mergeFlags(target, src){
+    if(!isObject(src)) return;
+    Object.keys(target).forEach(function(k){
+      if(src[k]) target[k] = true;
+    });
+  }
   function loadState(){
     try {
       var saved = readStore();
-      if(!saved || typeof saved !== 'object') return defaultState();
+      if(!isObject(saved)) return defaultState();
       var st = defaultState();
-      if(saved.texts && typeof saved.texts === 'object'){
+      if(isObject(saved.texts)){
         TYPES.forEach(function(t){
-          if(typeof saved.texts[t.id] === 'string') st.texts[t.id] = saved.texts[t.id];
+          if(!t.noInput && typeof saved.texts[t.id] === 'string') st.texts[t.id] = saved.texts[t.id];
         });
       }
-      if(Array.isArray(saved.sections)){
+      /* 结构也恢复：上次选的预设、单/双 Pre-Verse、追加的桥都原样回来；
+         没有存档（首次打开）才用默认的「经典」 */
+      if(Array.isArray(saved.sections) && saved.sections.length){
         st.sections = normalizeSections(saved.sections.slice(0, MAX_SECTIONS));
       }
+      st.presetKey = PRESETS[saved.presetKey] ? saved.presetKey : detectPresetKeyOf(st.sections);
       st.showCn = !!saved.showCn;
       st.skipEmpty = (saved.skipEmpty === undefined) ? true : !!saved.skipEmpty;
-      if(saved.dualOn && typeof saved.dualOn === 'object'){
-        Object.keys(st.dualOn).forEach(function(k){
-          if(saved.dualOn[k]) st.dualOn[k] = true;
-        });
-      }
-      if(saved.altTexts && typeof saved.altTexts === 'object'){
-        Object.keys(st.altTexts).forEach(function(k){
-          if(typeof saved.altTexts[k] === 'string') st.altTexts[k] = saved.altTexts[k];
-        });
-      }
-      if(saved.thirdOn && typeof saved.thirdOn === 'object'){
-        Object.keys(st.thirdOn).forEach(function(k){
-          if(saved.thirdOn[k]) st.thirdOn[k] = true;
-        });
-      }
-      if(saved.altTexts3 && typeof saved.altTexts3 === 'object'){
-        Object.keys(st.altTexts3).forEach(function(k){
-          if(typeof saved.altTexts3[k] === 'string') st.altTexts3[k] = saved.altTexts3[k];
-        });
-      }
+      mergeFlags(st.dualOn, saved.dualOn);
+      mergeFlags(st.thirdOn, saved.thirdOn);
+      mergeStrings(st.altTexts, saved.altTexts);
+      mergeStrings(st.altTexts3, saved.altTexts3);
       return st;
     } catch(e){
       return defaultState();
@@ -144,7 +152,21 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function(){
       var ok = true;
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){ ok = false; }
+      /* 存在一起：文字、开关、当前预设与整段结构（含追加的桥、单/双 Pre-Verse） */
+      var dump = {
+        texts: state.texts,
+        altTexts: state.altTexts,
+        altTexts3: state.altTexts3,
+        dualOn: state.dualOn,
+        thirdOn: state.thirdOn,
+        showCn: state.showCn,
+        skipEmpty: state.skipEmpty,
+        presetKey: state.presetKey,
+        sections: state.sections.map(function(s){
+          return { uid: s.uid, type: s.type, manual: s.manual || null };
+        })
+      };
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(dump)); } catch(e){ ok = false; }
       if(elSave) elSave.textContent = ok ? '草稿已保存' : '本地存储不可用';
     }, 380);
   }
@@ -153,6 +175,9 @@
   function textOf(type){ return (state.texts[type] || ''); }
   function altOf(type){ return (state.altTexts && state.altTexts[type]) || ''; }
   function alt3Of(type){ return (state.altTexts3 && state.altTexts3[type]) || ''; }
+  /* 惰性建好第二段、第三段的容器，省得每处都写一遍判空 */
+  function ensureAlt(){ return state.altTexts || (state.altTexts = {}); }
+  function ensureAlt3(){ return state.altTexts3 || (state.altTexts3 = {}); }
   function trimmedStr(s){ return (s || '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim(); }
   function trimmedOf(type){ return trimmedStr(textOf(type)); }
   function trimmedAlt(type){ return trimmedStr(altOf(type)); }
@@ -200,14 +225,26 @@
   }
   /* 第 idx 段真正要展示的文字：同类型第 2 段用「第二段」，第 3 段用「第三段」；
      桥按上面的版本规则取值，同落点多处共用同一版 */
+  function isDualOn(type){ return !!(state.dualOn && state.dualOn[type]); }
+  function isThirdOn(type){ return isDualOn(type) && !!(state.thirdOn && state.thirdOn[type]); }
+  /* 第 idx 段是同类段落里的第几个（从 1 起） */
+  function nthOf(idx, type){
+    var nth = 0;
+    for(var i = 0; i <= idx; i++){
+      if(state.sections[i].type === type) nth++;
+    }
+    return nth;
+  }
   function textAtSection(idx){
     var s = state.sections[idx];
     if(!s) return '';
     var type = s.type;
+    /* 前奏、间奏只占位，不参与文字输出（含旧草稿里残留的内容） */
+    if(TYPE_MAP[type].noInput) return '';
     if(!DUAL_TYPES[type]) return trimmedOf(type);
     /* 第二/三段只有勾选开启时才参与输出；关闭只影响显示，输入内容仍保留在 state 里 */
-    var dualOn = !!(state.dualOn && state.dualOn[type]);
-    var thirdOn = !!(dualOn && state.thirdOn && state.thirdOn[type]);
+    var dualOn = isDualOn(type);
+    var thirdOn = isThirdOn(type);
     if(type === 'bridge'){
       if(!s.manual) return trimmedOf(type);
       if(!dualOn) return trimmedOf(type);
@@ -216,14 +253,9 @@
       }
       return trimmedAlt(type) || trimmedOf(type);
     }
-    var nth = 0;
-    for(var i = 0; i <= idx; i++){
-      if(state.sections[i].type === type) nth++;
-    }
-    if(nth === 2 && dualOn){
-      var alt = trimmedAlt(type);
-      if(alt) return alt;
-    } else if(nth >= 3 && THIRD_TYPES[type]){
+    var nth = nthOf(idx, type);
+    if(nth === 2 && dualOn && trimmedAlt(type)) return trimmedAlt(type);
+    if(nth >= 3 && THIRD_TYPES[type]){
       if(thirdOn && trimmedAlt3(type)) return trimmedAlt3(type);
       if(dualOn && trimmedAlt(type)) return trimmedAlt(type);
     }
@@ -281,7 +313,7 @@
         var cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.setAttribute('data-dual', t.id);
-        cb.checked = !!(state.dualOn && state.dualOn[t.id]);
+        cb.checked = isDualOn(t.id);
         dual.appendChild(cb);
         var cbLabel = document.createElement('span');
         cbLabel.textContent = '（2）';
@@ -298,9 +330,9 @@
         var cb3 = document.createElement('input');
         cb3.type = 'checkbox';
         cb3.setAttribute('data-third', t.id);
-        cb3.checked = !!(state.thirdOn && state.thirdOn[t.id]);
-        cb3.disabled = !(state.dualOn && state.dualOn[t.id]);
-        third.hidden = !(state.dualOn && state.dualOn[t.id]);
+        cb3.checked = isThirdOn(t.id);
+        cb3.disabled = !isDualOn(t.id);
+        third.hidden = !isDualOn(t.id);
         third.appendChild(cb3);
         var cb3Label = document.createElement('span');
         cb3Label.textContent = '（3）';
@@ -347,8 +379,8 @@
 
   function fillCardBody(body, t){
     body.innerHTML = '';
-    var dual = !!(DUAL_TYPES[t.id] && state.dualOn && state.dualOn[t.id]);
-    var triple = !!(dual && THIRD_TYPES[t.id] && state.thirdOn && state.thirdOn[t.id]);
+    var dual = !!(DUAL_TYPES[t.id] && isDualOn(t.id));
+    var triple = !!(dual && THIRD_TYPES[t.id] && isThirdOn(t.id));
     body.classList.toggle('is-dual', dual);
     body.classList.toggle('is-triple', triple);
 
@@ -614,13 +646,11 @@
       updateMeta();
       renderLyric();
     } else if(alt){
-      if(!state.altTexts) state.altTexts = {};
-      state.altTexts[alt] = ta.value;
+      ensureAlt()[alt] = ta.value;
       paintAlt(alt);
       renderLyric();
     } else if(alt3){
-      if(!state.altTexts3) state.altTexts3 = {};
-      state.altTexts3[alt3] = ta.value;
+      ensureAlt3()[alt3] = ta.value;
       paintAlt3(alt3);
       renderLyric();
     } else {
@@ -633,7 +663,6 @@
     var cbt = e.target.closest('input[data-third]');
     if(cbt){
       var tType = cbt.getAttribute('data-third');
-      if(!state.thirdOn) state.thirdOn = {};
       state.thirdOn[tType] = cbt.checked;
       var tBody = elContent.querySelector('[data-body="' + tType + '"]');
       if(tBody && TYPE_MAP[tType]) fillCardBody(tBody, TYPE_MAP[tType]);
@@ -643,8 +672,6 @@
     var cb = e.target.closest('input[data-dual]');
     if(!cb) return;
     var type = cb.getAttribute('data-dual');
-    if(!state.dualOn) state.dualOn = {};
-    if(!state.thirdOn) state.thirdOn = {};
     state.dualOn[type] = cb.checked;
     if(!cb.checked && state.thirdOn[type]){
       /* （3）还亮着时不让他关（2）：提示先关（3），避免误点丢内容 */
@@ -686,11 +713,9 @@
       var cType = clr.getAttribute('data-clear');
       var which = clr.getAttribute('data-which') || '';
       if(which === '2'){
-        if(!state.altTexts) state.altTexts = {};
-        state.altTexts[cType] = '';
+        ensureAlt()[cType] = '';
       } else if(which === '3'){
-        if(!state.altTexts3) state.altTexts3 = {};
-        state.altTexts3[cType] = '';
+        ensureAlt3()[cType] = '';
       } else {
         state.texts[cType] = '';
       }
@@ -704,11 +729,10 @@
     var swap3 = e.target.closest('button[data-swap3]');
     if(swap3){
       var t3 = swap3.getAttribute('data-swap3');
-      if(!state.altTexts) state.altTexts = {};
-      if(!state.altTexts3) state.altTexts3 = {};
-      var tmp3 = state.altTexts[t3] || '';
-      state.altTexts[t3] = state.altTexts3[t3] || '';
-      state.altTexts3[t3] = tmp3;
+      var alt2 = ensureAlt(), alt4 = ensureAlt3();
+      var tmp3 = alt2[t3] || '';
+      alt2[t3] = alt4[t3] || '';
+      alt4[t3] = tmp3;
       var body3 = elContent.querySelector('[data-body="' + t3 + '"]');
       if(body3 && TYPE_MAP[t3]) fillCardBody(body3, TYPE_MAP[t3]);
       renderLyric();
@@ -719,10 +743,10 @@
     var swap = e.target.closest('button[data-swap]');
     if(swap){
       var type = swap.getAttribute('data-swap');
-      if(!state.altTexts) state.altTexts = {};
+      var alt = ensureAlt();
       var tmp = state.texts[type] || '';
-      state.texts[type] = state.altTexts[type] || '';
-      state.altTexts[type] = tmp;
+      state.texts[type] = alt[type] || '';
+      alt[type] = tmp;
       var body = elContent.querySelector('[data-body="' + type + '"]');
       if(body && TYPE_MAP[type]){
         fillCardBody(body, TYPE_MAP[type]);
@@ -741,6 +765,7 @@
       b.addEventListener('click', function(){
         var key = b.getAttribute('data-preset');
         if(!PRESETS[key]) return;
+        state.presetKey = key;
         state.sections = normalizeSections(PRESETS[key].map(mkSection));
         renderStructure(); renderLyric(); updateMeta(); scheduleSave();
         toast('已套用预设结构');
@@ -756,22 +781,75 @@
   };
   /* 每套预设开放哪些落点，其余选项不出现 */
   var PRESET_BRIDGE_ROWS = {
-    basic:   ['beforeChorus'],
-    classic: ['beforePC', 'beforeChorus'],
+    classic: ['beforeChorus'],
     full:    ['beforeVerse', 'beforePC', 'beforeChorus']
   };
-  /* 当前结构匹配哪套预设（忽略手动加的段），匹配不上返回 null */
-  function detectPresetKey(){
-    var seq = state.sections.filter(function(s){ return !s.manual; }).map(function(s){ return s.type; });
+  /* 一组段落匹配哪套预设（忽略手动加的段），匹配不上返回 null */
+  function detectPresetKeyOf(list){
+    var seq = (list || []).filter(function(s){ return !s.manual; }).map(function(s){ return s.type; });
     if(!seq.length) return null;
     for(var key in PRESETS){
       var ref = PRESETS[key];
       if(ref.length !== seq.length) continue;
-      var same = true;
-      for(var i = 0; i < ref.length; i++){ if(ref[i] !== seq[i]){ same = false; break; } }
-      if(same) return key;
+      if(ref.every(function(t, i){ return t === seq[i]; })) return key;
     }
     return null;
+  }
+  /* 当前结构匹配哪套预设 */
+  function detectPresetKey(){ return detectPresetKeyOf(state.sections); }
+  /* 当前用的哪套预设：优先用记住的 key（单/双 Pre-Verse 改动后序列会和别的预设撞形），认不出来再按序列猜 */
+  function currentPresetKey(){
+    if(state.presetKey && PRESETS[state.presetKey]) return state.presetKey;
+    return detectPresetKey();
+  }
+
+  /* ===== Pre-Verse 单 / 双 ===== */
+  function presetPreverseCount(){
+    return state.sections.filter(function(s){ return s.type === 'preverse' && !s.manual; }).length;
+  }
+  /* 统一按「第 n 个 [Verse] 前」重新摆预设里的 [Pre-Verse]：
+     单＝第一段前一段，双＝第一、二段前各一段；紧贴 [Verse] 的追加桥留在 [Verse] 旁 */
+  function applyPreverse(single){
+    state.sections = state.sections.filter(function(s){ return !(s.type === 'preverse' && !s.manual); });
+    var verseAt = [];
+    state.sections.forEach(function(s, i){ if(s.type === 'verse') verseAt.push(i); });
+    var want = single ? 1 : 2;
+    var put = Math.min(want, verseAt.length);
+    if(!put) return false;
+    verseAt.slice(0, put).sort(function(a, b){ return b - a; }).forEach(function(at){
+      while(at > 0 && state.sections[at - 1].type === 'bridge' && state.sections[at - 1].manual) at--;
+      state.sections.splice(at, 0, mkSection('preverse'));
+    });
+    return put > 1;
+  }
+  function setPreverseMode(single){
+    if(!hasPresetSegments()){ toast('先选择一套预设结构，再设置 [Pre-Verse]'); return; }
+    var had = presetPreverseCount();
+    if(single && had === 1){ toast('现在已经是单 [Pre-Verse]'); return; }
+    if(!single && had >= 2){ toast('现在已经是双 [Pre-Verse]'); return; }
+
+    var dual = applyPreverse(single);
+    renderStructure(); renderLyric(); updateMeta(); scheduleSave();
+    toast(dual ? '已设为双 [Pre-Verse]' : '已设为单 [Pre-Verse]');
+  }
+  function syncPvChecks(){
+    if(!elPvTools) return;
+    var hasPreset = hasPresetSegments();
+    elPvTools.hidden = !hasPreset;
+    if(!hasPreset) return;
+
+    var n = presetPreverseCount();
+    if(elPvSingle){
+      elPvSingle.classList.toggle('is-on', n === 1);
+      elPvSingle.setAttribute('aria-pressed', n === 1 ? 'true' : 'false');
+    }
+    if(elPvDual){
+      elPvDual.classList.toggle('is-on', n >= 2);
+      elPvDual.setAttribute('aria-pressed', n >= 2 ? 'true' : 'false');
+    }
+    if(elPvTipI){
+      elPvTipI.setAttribute('data-tip', '默认单 [Pre-Verse]；选单将保留第一段 [Verse] 前的 [Pre-Verse]；选双则同时保留两段 [Verse] 前的 [Pre-Verse]。');
+    }
   }
   /* 读「第几段」：留空＝全部；支持 1、3 / 1,3 / 1 3 等写法 */
   function parseNth(el){
@@ -849,7 +927,7 @@
   }
   function syncBridgeChecks(){
     var ready = hasPresetSegments();
-    var allow = PRESET_BRIDGE_ROWS[detectPresetKey()] || null;
+    var allow = PRESET_BRIDGE_ROWS[currentPresetKey()] || null;
     var anyOpt = false;
     [
       ['beforeVerse', elBridgeVerseNth, elBridgeAddVerse],
@@ -884,35 +962,45 @@
     if(elBridgeTools) elBridgeTools.classList.toggle('is-off', !ready);
   }
 
-  elBridgeAddVerse.addEventListener('click', function(){ addBridge('beforeVerse', elBridgeVerseNth); });
-  elBridgeAddPC.addEventListener('click', function(){ addBridge('beforePC', elBridgePCNth); });
-  elBridgeAddChorus.addEventListener('click', function(){ addBridge('beforeChorus', elBridgeChorusNth); });
-  elBridgeVerseNth.addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ e.preventDefault(); addBridge('beforeVerse', elBridgeVerseNth); }
-  });
-  elBridgePCNth.addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ e.preventDefault(); addBridge('beforePC', elBridgePCNth); }
-  });
-  elBridgeChorusNth.addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ e.preventDefault(); addBridge('beforeChorus', elBridgeChorusNth); }
-  });
+  /* 安全绑定：元素不在页面上就跳过，不让单个缺失 id 把整支脚本打断 */
+  function on(el, ev, fn){
+    if(el) el.addEventListener(ev, fn);
+  }
+  function onEnter(el, fn){
+    on(el, 'keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); fn(); }
+    });
+  }
+
+  on(elPvSingle, 'click', function(){ setPreverseMode(true); });
+  on(elPvDual, 'click', function(){ setPreverseMode(false); });
+
+  on(elBridgeAddVerse, 'click', function(){ addBridge('beforeVerse', elBridgeVerseNth); });
+  on(elBridgeAddPC, 'click', function(){ addBridge('beforePC', elBridgePCNth); });
+  on(elBridgeAddChorus, 'click', function(){ addBridge('beforeChorus', elBridgeChorusNth); });
+  onEnter(elBridgeVerseNth, function(){ addBridge('beforeVerse', elBridgeVerseNth); });
+  onEnter(elBridgePCNth, function(){ addBridge('beforePC', elBridgePCNth); });
+  onEnter(elBridgeChorusNth, function(){ addBridge('beforeChorus', elBridgeChorusNth); });
 
   /* 前奏只留一个、都放最前；尾奏只留一个并放到最后，其余保持顺序 */
   function normalizeSections(list){
-    var kept = [];
+    var seen = {};
+    var rest = [];
+    var intro = null;
+    var outro = null;
     list.forEach(function(s){
       if(!s || !TYPE_MAP[s.type]) return;
-      if(s.type === 'outro' && kept.some(function(x){ return x.type === 'outro'; })) return;
-      if(s.type === 'intro' && kept.some(function(x){ return x.type === 'intro'; })) return;
-      kept.push({ uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null });
+      /* 前奏、尾奏各只认第一个，其余重复的丢掉 */
+      if(s.type === 'intro' || s.type === 'outro'){
+        if(seen[s.type]) return;
+        seen[s.type] = true;
+      }
+      var item = { uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null };
+      if(s.type === 'intro') intro = item;
+      else if(s.type === 'outro') outro = item;
+      else rest.push(item);
     });
-    var intro = [], outro = null, rest = [];
-    kept.forEach(function(s){
-      if(s.type === 'intro') intro.push(s);
-      else if(s.type === 'outro') outro = s;
-      else rest.push(s);
-    });
-    var out = intro.concat(rest);
+    var out = intro ? [intro].concat(rest) : rest;
     if(outro) out.push(outro);
     return out;
   }
@@ -930,10 +1018,7 @@
       return '（' + bridgeVersionOf(s.manual) + '）';
     }
     if(!dualOn) return '（1）';
-    var nth = 1;
-    for(var i = 0; i < idx; i++){
-      if(state.sections[i].type === type) nth++;
-    }
+    var nth = nthOf(idx, type);
     if(nth <= 1) return '（1）';
     if(nth >= 3 && THIRD_TYPES[type]){
       return thirdOn ? '（3）' : '（2）';
@@ -942,7 +1027,7 @@
   }
 
   function renderStructure(){
-    /* 每次渲染都归一：前奏最多两个、都在最前，尾奏在最后 */
+    /* 每次渲染都归一：前奏只留一个且在最前，尾奏只留一个且在最后 */
     state.sections = normalizeSections(state.sections);
     elList.innerHTML = '';
     elEmpty.style.display = state.sections.length ? 'none' : 'block';
@@ -1035,6 +1120,7 @@
     });
 
     syncBridgeChecks();
+    syncPvChecks();
   }
 
   elList.addEventListener('click', function(e){
@@ -1140,11 +1226,8 @@
 
   /* ===== 03 完整歌词 ===== */
   /* 段落标题：带中文名时用中文（前奏段固定叫「前奏」） */
-  function titleFor(t, cn){
-    return state.showCn ? '[' + t.label + ' ' + (cn || t.cn) + ']' : '[' + t.label + ']';
-  }
-  function cnAt(s, idx){
-    return TYPE_MAP[s.type].cn;
+  function titleFor(t){
+    return state.showCn ? '[' + t.label + ' ' + t.cn + ']' : '[' + t.label + ']';
   }
 
   function renderLyric(){
@@ -1167,7 +1250,7 @@
 
       var head = document.createElement('p');
       head.className = 'ly-tag';
-      head.textContent = titleFor(t, cnAt(s, idx));
+      head.textContent = titleFor(t);
       block.appendChild(head);
 
       var body = textAtSection(idx);
@@ -1177,7 +1260,7 @@
         p.textContent = body;
       } else {
         p.className = 'ly-empty';
-        p.textContent = t.noInput ? '（间奏，无需填写）' : '（这一段还没有内容）';
+        p.textContent = t.emptyTip || '（这一段还没有内容）';
       }
       block.appendChild(p);
       elSheet.appendChild(block);
@@ -1238,7 +1321,8 @@
       var t = TYPE_MAP[s.type];
       var body = textAtSection(idx);
       if(state.skipEmpty && !body && !KEEP_WHEN_EMPTY[s.type]) return;
-      out.push(body ? titleFor(t, cnAt(s, idx)) + '\n' + body : titleFor(t, cnAt(s, idx)));
+      var title = titleFor(t);
+      out.push(body ? title + '\n' + body : title);
     });
     return out.join('\n\n');
   }
@@ -1291,19 +1375,17 @@
   });
 
   document.getElementById('btnReset').addEventListener('click', function(){
-    if(!confirm('将清空所有段落文字与段落结构，确定继续？')) return;
+    if(!confirm('将清空所有段落文字（段落结构保留），确定继续？')) return;
+    var altTexts = ensureAlt(), altTexts3 = ensureAlt3();
     TYPES.forEach(function(t){
       state.texts[t.id] = '';
-      if(state.altTexts) state.altTexts[t.id] = '';
-      if(state.altTexts3) state.altTexts3[t.id] = '';
-      if(state.dualOn) state.dualOn[t.id] = false;
-      if(state.thirdOn) state.thirdOn[t.id] = false;
+      altTexts[t.id] = '';
+      altTexts3[t.id] = '';
     });
-    state.sections = [];
     elContent.innerHTML = '';
     buildCards();
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();
-    toast('已清空');
+    toast('已清空内容，段落结构保留');
   });
 
   optCn.addEventListener('change', function(){
@@ -1359,6 +1441,9 @@
   window.addEventListener('resize', hideTip);
 
   /* ===== 初始化 ===== */
+  if(!state.presetKey) state.presetKey = detectPresetKey() || 'classic';
+  /* 旧草稿里没有 [Pre-Verse] 的预设结构，统一补成默认的单 */
+  if(hasPresetSegments() && presetPreverseCount() === 0) applyPreverse(true);
   buildCards();
   bindPresets();
   optCn.checked = state.showCn;

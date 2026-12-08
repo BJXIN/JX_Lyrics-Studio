@@ -82,6 +82,7 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   color:var(--ink-dim);
 }
 .panel-head .tip-i{margin-right:auto}
+.panel-head .btn{min-height:28px;padding:0 10px;font-size:11.5px}
 .panel-body{padding:13px 16px 15px}
 
 /* ===== 段落内容卡 ===== */
@@ -186,6 +187,8 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .bridge-add:disabled{opacity:.42;cursor:not-allowed}
 .bridge-tip{width:100%;margin:0;text-align:center;font-size:11.5px;line-height:1.5;color:var(--ink-faint)}
 .bridge-tools.is-off .opt{opacity:.45}
+.pv-btn{min-width:64px;justify-content:center}
+.pv-btn.is-on{background:rgba(224,166,63,.16);border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(224,166,63,.35)}
 
 /* ===== 圆形 ! 说明图标 ===== */
 .tip-i{
