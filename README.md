@@ -4,7 +4,7 @@
 
 - 打开方式：双击 `index.html`（`file://` 直接可用，无需服务器）
 - 技术栈：原生 HTML + CSS + JavaScript，无框架、无构建、无网络依赖
-- 数据存储：浏览器 `localStorage`，自动保存草稿，关掉页面再打开内容还在
+- 数据存储：浏览器 `localStorage`，自动保存文字与段落结构（含当前预设、单/双 `[Pre-Verse]`、追加的桥），关掉页面再打开原样还在；首次打开默认「经典」预设
 
 ---
 
@@ -26,13 +26,15 @@
 
 ## 2. 界面与三栏职责
 
-| 面板 | 标题 | 作用 |
-| --- | --- | --- |
-| 01 | 段落内容 | 每个段落一张卡片，填第一段（以及可选的第二、三段）歌词 |
-| 02 | 段落结构 | 选预设结构、调整段落顺序、追加 `[Bridge]` |
-| 03 | 完整歌词 | 按结构实时拼出成品歌词，可复制、可下载 .txt |
+| 面板 | 标题 | 头部 | 作用 |
+| --- | --- | --- | --- |
+| 01 | 段落内容 | 左 `!` 说明、右「清空全部」 | 每个可填写段落一张卡片（`[Pre-Verse]`→`[Outro]`），填第一段，按需开第二、三段做逐字对照 |
+| 02 | 段落结构 | 左 `!` 说明 | 选「经典 / 完全」预设 → 设 `[Pre-Verse]` 单或双 → 追加 `[Bridge]` → 下方是带锁的结构序列 |
+| 03 | 完整歌词 | 左 `!` 说明、右「复制歌词 / 下载 .txt」 | 按结构实时拼出成品歌词，可切中文标题、可跳过空段 |
 
-顶栏右侧显示「草稿自动保存」状态，「清空全部」按钮放在 01 段落内容面板头部右侧、与 ! 说明图标同行；任何输入都会在 380ms 防抖后写入 localStorage。「清空全部」只清文字、不动段落结构，也不再重置预设。
+三栏是单向流水：01 决定文字、02 决定顺序与段数、03 只读渲染，改动任何一栏另外两栏立即跟着更新。
+
+顶栏右侧只留「草稿自动保存」状态，「清空全部」在 01 面板头部右侧、与 `!` 同行；任何输入都会在 380ms 防抖后写入 localStorage。「清空全部」只清文字、不动段落结构，也不重置预设。
 
 页面最底部是页脚 `© BJ_Xin白敬新 · 版权所有`（`.site-footer`，文字上下各 8px 内边距、约 28px 高，上方一条细线、等宽小字居中）。宽屏（≥1200px）时三栏高度按 `calc(100dvh - 132px)` 计算，已把页脚高度算进去，所以整页刚好一屏、不出现纵向滚动条。
 
@@ -163,6 +165,7 @@
 state = {
   texts:    { intro, preverse, verse, prechorus, chorus, interlude, bridge, outro },   // 第一段
   sections: [ { uid, type, manual? } ],                                               // 段落结构序列
+  presetKey: 'classic',                                                               // 当前预设：classic / full
   showCn:   false,                                                                    // 标题带中文名
   skipEmpty:true,                                                                     // 导出跳过空段落
   dualOn:   { preverse, verse, prechorus, chorus, bridge },                            // 第二段开关
@@ -172,7 +175,8 @@ state = {
 }
 ```
 
-- 存储键：`lyric-section-merger:v4`；旧版本键 `v1/v2/v3` 会被读取并只迁移已填写的歌词文字，结构统一换成新的默认预设。
+- 存储键：`lyric-section-merger:v4`；旧版本键 `v1/v2/v3` 会被读取并只迁移已填写的歌词文字，结构换成默认「经典」预设。
+- 落盘内容：文字、各开关、`presetKey` 与 `sections`（`uid` / `type` / `manual`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥都原样恢复；没有任何存档时用「经典」。
 - `manual` 标记用来区分「预设段」与「手动追加的 Bridge」——拖动、加锁、删不删都靠它判断。
 - 段落总数上限 `MAX_SECTIONS = 24`。
 
@@ -184,16 +188,15 @@ state = {
 
 | 区块 | 主要内容 |
 | --- | --- |
-| 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位）、`PRESETS`、`DUAL_TYPES`、`THIRD_TYPES`、`STORE_KEY`、`MAX_SECTIONS` |
-| 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()` |
-| 取值工具 | `textOf / altOf / alt3Of`、`trimmedStr`、`countLines`、`textAtSection(idx)`（核心：某段最终显示什么） |
+| 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位）、`PRESETS`（经典 10 段 / 完全 13 段）、`PRESET_BRIDGE_ROWS`、`DUAL_TYPES`、`THIRD_TYPES`、`STORE_KEY`、`MAX_SECTIONS` |
+| 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()`、`isObject()`、`mergeStrings()`、`mergeFlags()` |
+| 取值工具 | `textOf / altOf / alt3Of`、`ensureAlt / ensureAlt3`、`trimmedStr`、`countLines`、`isDualOn / isThirdOn`、`nthOf(idx,type)`、`textAtSection(idx)`（核心：某段最终显示什么） |
 | 版本判定 | `bridgeThirdReady()`、`bridgeVersionOf(kind)`、`secondSlotReady()`、`thirdSlotReady()` |
 | 01 渲染 | `buildCards()`、`fillCardBody()`、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |
-| 02 渲染与交互 | `bindPresets()`、`detectPresetKey()`、`addBridge()`、`parseNth()`、`syncBridgeChecks()`、`renderStructure()`、拖拽事件组、`seqLabelOf()` |
-| 03 渲染与导出 | `renderLyric()`、`titleFor()`、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
-| 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，鼠标悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂在 body 上，不受面板 overflow 裁切） |
-
-事件绑定方式：输入框走 `elContent` 上的 `input` / `change` 事件委托，结构列表走 `elList` 上的拖拽事件委托，预设与桥按钮各自单独绑定。
+| 02 渲染与交互 | `bindPresets()`、`detectPresetKeyOf()/detectPresetKey()`、`currentPresetKey()`、`setPreverseMode()/applyPreverse()`、`syncPvChecks()`、`addBridge()`、`parseNth()`、`syncBridgeChecks()`、`renderStructure()`、拖拽事件组、`seqLabelOf()`、`normalizeSections()` |
+| 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
+| 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
+| 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 
 ---
 
