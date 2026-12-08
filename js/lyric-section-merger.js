@@ -300,7 +300,7 @@
       if(DUAL_TYPES[t.id]){
         seq1 = document.createElement('span');
         seq1.className = 'sec-seq';
-        seq1.textContent = '（1）';
+        seq1.textContent = 'v1';
       }
 
       var dual = null;
@@ -316,7 +316,7 @@
         cb.checked = isDualOn(t.id);
         dual.appendChild(cb);
         var cbLabel = document.createElement('span');
-        cbLabel.textContent = '（2）';
+        cbLabel.textContent = 'v2';
         dual.appendChild(cbLabel);
       }
 
@@ -335,7 +335,7 @@
         third.hidden = !isDualOn(t.id);
         third.appendChild(cb3);
         var cb3Label = document.createElement('span');
-        cb3Label.textContent = '（3）';
+        cb3Label.textContent = 'v3';
         third.appendChild(cb3Label);
       }
 
@@ -417,7 +417,7 @@
     var lbA = document.createElement('span');
     lbA.className = 'dual-label';
     var lbAText = document.createElement('span');
-    lbAText.textContent = '（1）';
+    lbAText.textContent = 'v1';
     lbA.appendChild(lbAText);
     lbA.appendChild(clearBtn(t.id, 0));
     colA.appendChild(lbA);
@@ -444,7 +444,7 @@
     var lbB = document.createElement('span');
     lbB.className = 'dual-label';
     var lbBText = document.createElement('span');
-    lbBText.textContent = '（2）';
+    lbBText.textContent = 'v2';
     lbB.appendChild(lbBText);
     lbB.appendChild(clearBtn(t.id, 2));
     var boxB = document.createElement('div');
@@ -494,7 +494,7 @@
       var lbC = document.createElement('span');
       lbC.className = 'dual-label';
       var lbCText = document.createElement('span');
-      lbCText.textContent = '（3）';
+      lbCText.textContent = 'v3';
       lbC.appendChild(lbCText);
       lbC.appendChild(clearBtn(t.id, 3));
 
@@ -675,17 +675,17 @@
     var type = cb.getAttribute('data-dual');
     state.dualOn[type] = cb.checked;
     if(!cb.checked && state.thirdOn[type]){
-      /* （3）还亮着时不让他关（2）：提示先关（3），避免误点丢内容 */
+      /* v3 还亮着时不让他关 v2：提示先关 v3，避免误点丢内容 */
       state.dualOn[type] = true;
       cb.checked = true;
-      toast('请先关闭（3）');
+      toast('请先关闭 v3');
       return;
     }
     var thirdCb = elContent.querySelector('input[data-third="' + type + '"]');
     if(thirdCb){
       thirdCb.disabled = !cb.checked;
       thirdCb.checked = !!state.thirdOn[type];
-      /* 只有打开（2）时才露出（3）选项 */
+      /* 只有打开 v2 时才露出 v3 选项 */
       var thirdWrap = thirdCb.closest('.dual-switch');
       if(thirdWrap) thirdWrap.hidden = !cb.checked;
     }
@@ -1006,7 +1006,7 @@
     return out;
   }
 
-  /* 结构列表里标签后的段序：默认（1），开启第二/三段后按位置给（2）/（3） */
+  /* 结构列表里标签后的版本标记：默认 v1，开启第二/三段后按位置给 v2 / v3 */
   var NO_SEQ_TYPES = { intro:1, interlude:1, outro:1 };
   function seqLabelOf(idx){
     var s = state.sections[idx];
@@ -1015,16 +1015,16 @@
     var dualOn = !!(state.dualOn && state.dualOn[type]);
     var thirdOn = !!(dualOn && state.thirdOn && state.thirdOn[type]);
     if(type === 'bridge'){
-      if(!s.manual || !dualOn) return '（1）';
-      return '（' + bridgeVersionOf(s.manual) + '）';
+      if(!s.manual || !dualOn) return 'v1';
+      return 'v' + bridgeVersionOf(s.manual);
     }
-    if(!dualOn) return '（1）';
+    if(!dualOn) return 'v1';
     var nth = nthOf(idx, type);
-    if(nth <= 1) return '（1）';
+    if(nth <= 1) return 'v1';
     if(nth >= 3 && THIRD_TYPES[type]){
-      return thirdOn ? '（3）' : '（2）';
+      return thirdOn ? 'v3' : 'v2';
     }
-    return '（2）';
+    return 'v2';
   }
 
   function renderStructure(){
