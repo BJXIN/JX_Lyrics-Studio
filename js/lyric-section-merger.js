@@ -634,6 +634,7 @@
   elContent.addEventListener('input', function(e){
     var ta = e.target.closest('textarea');
     if(!ta) return;
+    exported = false;   /* 又改了内容，关闭前的提醒重新生效 */
     var type = ta.getAttribute('data-type');
     var alt = ta.getAttribute('data-alt');
     var alt3 = ta.getAttribute('data-alt3');
@@ -1328,6 +1329,27 @@
   }
 
   /* ===== 复制 / 下载 / 重置 ===== */
+  /* 本次打开是否已经复制或下载过；导出过就不再拦关闭 */
+  var exported = false;
+  function hasAnyText(){
+    var pool = [state.texts, state.altTexts, state.altTexts3];
+    for(var i = 0; i < pool.length; i++){
+      var obj = pool[i];
+      if(!obj) continue;
+      for(var k in obj){
+        if(obj[k] && obj[k].trim()) return true;
+      }
+    }
+    return false;
+  }
+  /* 关闭 / 刷新前提醒：浏览器只显示自己的通用文案，这里的自定义文字仅在部分浏览器可见 */
+  window.addEventListener('beforeunload', function(e){
+    if(exported || !hasAnyText()) return;
+    e.preventDefault();
+    e.returnValue = '请确认歌词已保存/复制';
+    return e.returnValue;
+  });
+
   function copyText(text){
     if(navigator.clipboard && navigator.clipboard.writeText){
       return navigator.clipboard.writeText(text).then(function(){ return true; })
@@ -1353,6 +1375,7 @@
     var text = buildLyrics();
     if(!text.trim()){ toast('还没有可复制的内容'); return; }
     copyText(text).then(function(ok){
+      if(ok) exported = true;
       toast(ok ? '歌词已复制到剪贴板' : '复制失败，请手动选中稿纸文字');
     });
   });
@@ -1371,6 +1394,7 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    exported = true;
     toast('已下载 歌词-' + stamp + '.txt');
   });
 
