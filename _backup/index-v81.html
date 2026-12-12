@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>敬新 · 歌词操作台</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/lyric-section-merger.css?v=80">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>敬新 · 歌词操作台</title>
+  <!-- 图标：内联 SVG，避免额外请求 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=81">
 </head>
 <body>
+
+<!-- ===== 顶栏：品牌 + 撤销 / 重做 + 保存状态 ===== -->
 
 <header class="topbar">
   <div class="brand">
@@ -52,7 +55,7 @@
         <button type="button" class="btn" data-preset="full">完全</button>
       </div>
       <div class="bridge-tools" id="pvTools">
-        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" id="pvTipI">!</span>设置 <span class="st-tag" style="color:#8ba0b0">[Pre-Verse]</span></span>
+        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" id="pvTipI">!</span>设置 <span class="st-tag st-tag-pv">[Pre-Verse]</span></span>
         <div class="bridge-opts">
           <div class="bridge-row">
             <button type="button" class="bridge-add pv-btn" id="pvSingle">单</button>
@@ -61,7 +64,7 @@
         </div>
       </div>
       <div class="bridge-tools" id="bridgeTools">
-        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" data-tip="序号留空＝全部；多个用「、」隔开；已经有桥的位置会自动跳过。">!</span>追加 <span class="st-tag" style="color:#88b39b">[Bridge]</span></span>
+        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" data-tip="序号留空＝全部；多个用「、」隔开；已经有桥的位置会自动跳过。">!</span>追加 <span class="st-tag st-tag-br">[Bridge]</span></span>
         <div class="bridge-opts">
           <div class="bridge-row" data-brow="beforeVerse">
             <span class="opt-text">添加到第</span>
@@ -124,8 +127,10 @@
 
 </main>
 
+<!-- ===== 页脚 ===== -->
 <footer class="site-footer">© BJ_Xin白敬新 · 版权所有</footer>
 
+<!-- ===== 全局 toast：所有提示都走这里 ===== -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ===== 反向导入弹窗 ===== -->
@@ -146,7 +151,6 @@
   </div>
 </div>
 
-
-<script src="js/lyric-section-merger.js?v=80"></script>
+<script src="js/lyric-section-merger.js?v=81"></script>
 </body>
 </html>

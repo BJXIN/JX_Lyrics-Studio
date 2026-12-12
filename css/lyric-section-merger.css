@@ -289,6 +289,9 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .st-item.drop-after{box-shadow:inset 0 -2px 0 -1px var(--accent)}
 .st-num{font:500 10.5px/1 var(--font-mono);color:var(--ink-faint);letter-spacing:.08em;flex:0 0 auto}
 .st-tag{font:700 12px/1 var(--font-mono);color:var(--tag);letter-spacing:.02em;white-space:nowrap}
+/* 工具条里引用到的段落名，沿用该段落自己的标签色 */
+.st-tag-pv{color:#8ba0b0}
+.st-tag-br{color:#88b39b}
 .st-seq{font:500 10.5px/1 var(--font-mono);color:var(--ink-faint);letter-spacing:.06em;margin-right:6px}
 .st-seq:empty{display:none}
 .st-actions{

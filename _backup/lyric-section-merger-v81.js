@@ -1,3 +1,20 @@
+/* ==========================================================================
+   敬新 · 歌词操作台 —— 主脚本
+   单个 IIFE，'use strict'，无依赖、无构建。
+   目录
+     1  段落类型定义    TYPES / TYPE_MAP / 存储键 / 预设
+     2  DOM            所有元素引用集中在此
+     3  状态           默认状态、读写存档、撤销快照
+     4  小工具         toast、统计、通用节点操作
+     5  01 段落内容卡  渲染卡片、双栏/三栏对照、拖拽排序、高度拖条
+     6  02 段落结构    预设套用与高亮、Pre-Verse 单/双、Bridge 定位追加、结构列表
+     7  03 完整歌词    选项、作品信息、稿纸渲染、导出拼接
+     8  复制 / 下载 / 重置
+     9  撤销 / 重做
+    10  反向导入       整首歌词拆回 01 / 02
+    11  作者 / 作品名  内联输入的读写与显隐
+    12  初始化         绑定事件、恢复存档
+   ========================================================================== */
 (function(){
   'use strict';
 
@@ -656,7 +673,6 @@
       paint.scrollLeft = ta.scrollLeft;
     }
   }
-
 
   elContent.addEventListener('input', function(e){
     var ta = e.target.closest('textarea');
@@ -1341,7 +1357,6 @@
       if(el) el.textContent = seqLabelOf(i);
     });
   }
-
 
   function updateStats(){
     var blocks = state.sections.map(function(s, i){ return textAtSection(i); }).filter(Boolean);
