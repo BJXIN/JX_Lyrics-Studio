@@ -205,10 +205,10 @@ state = {
   authorOn: true,                                                                    // 作者信息开关：关＝同上，两个都关则整行收起
   authorName:'',                                                                     // 作者名，空＝用默认 BJ_Xin白敬新
   workName: '',                                                                      // 作品名，空＝不输出；非空渲染为 《作品名》
-  dualOn:   { preverse, verse, prechorus, chorus, bridge },                            // 第二段开关
-  thirdOn:  { verse, prechorus, chorus, bridge },                                      // 第三段开关
-  altTexts: { preverse, verse, prechorus, chorus, bridge },                            // 第二段内容
-  altTexts3:{ verse, prechorus, chorus, bridge }                                       // 第三段内容
+  dualOn:   blankByCap(2, false),                                                     // 第二段开关（cap≥2 的类型）
+  thirdOn:  blankByCap(3, false),                                                     // 第三段开关（cap≥3 的类型）
+  altTexts: blankByCap(2, ''),                                                        // 第二段内容
+  altTexts3:blankByCap(3, '')                                                         // 第三段内容
 }
 ```
 
@@ -230,15 +230,15 @@ state = {
 | 区块 | 主要内容 |
 | --- | --- |
 | 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位/版本容量 `cap`）、`PRESETS`（经典 10 段 / 完全 13 段 / 导入 0 段）、`canDual()/canThird()`（由 `cap` 推出，不再另存类型表）、`STORE_KEY`、`MAX_SECTIONS` |
-| 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()`、`serializeSections()/deserializeSections()/sectionFromRaw()`（结构段字段只在 `sectionFromRaw` 与 `serializeSections` 各写一遍，存档、快照、还原共用）、`isObject()`、`mergeStrings()`、`mergeFlags()` |
-| 取值工具 | `textOf / altOf / alt3Of`、`ensureAlt / ensureAlt3`、`trimmedStr`、`countLines`、`isDualOn / isThirdOn`、`nthOf(idx,type)`、`textAtSection(idx)`（核心：某段最终显示什么） |
+| 存储 | `defaultState()`、`blankByCap(minCap,fill)`（v2/v3 开关表与文字表按 `cap` 生成）、`readStore()`、`loadState()`、`scheduleSave()`、`serializeSections()/deserializeSections()/sectionFromRaw()`（结构段字段只在 `sectionFromRaw` 与 `serializeSections` 各写一遍，存档、快照、还原共用）、`isObject()`、`mergeStrings()`、`mergeFlags()` |
+| 取值工具 | `mkEl(tag,cls,text)`（建节点三件套）、`textOf / altOf / alt3Of`、`ensureAlt / ensureAlt3`、`trimmedStr`、`countLines`、`isDualOn / isThirdOn`、`nthOf(idx,type)`、`textAtSection(idx)`（核心：某段最终显示什么） |
 | 版本判定 | `bridgeThirdReady()`、`bridgeVersionOf(kind)`、`secondSlotReady()`、`thirdSlotReady()` |
-| 01 渲染 | `buildCards()`、`fillCardBody()`（拼装：单栏＝`buildSecBar`＋`buildMainInput`，双栏再加 `buildSwapBtn`＋`buildVersionCol(t,2)`，三栏再多一组到 `v3`）、`buildVersionCol()`（v2/v3 共用一份）、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |
-| 02 渲染与交互 | `bindPresets()`、`detectPresetKeyOf()/detectPresetKey()`、`currentPresetKey()`、`setPreverseMode()/applyPreverse()`、`syncPvChecks()`、`addBridge()`、`parseNth()`、`syncBridgeChecks()`、`renderStructure()`、拖拽事件组、`seqLabelOf()`、`normalizeSections()` |
+| 01 渲染 | `buildCards()`、`buildCardHead()`、`buildVersionSwitch(t,ver)`（v2/v3 开关共用）、`fillCardBody()`（单栏＝`buildSecBar`＋`buildMainInput`，双栏再加 `buildSwapBtn`＋`buildVersionCol(t,2)`，三栏再多一组到 `v3`）、`buildVersionCol()`、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |
+| 02 渲染与交互 | `bindPresets()`、`detectPresetKeyOf()/detectPresetKey()`、`currentPresetKey()`、`setPreverseMode()/applyPreverse()`、`syncPvChecks()`、`addBridge()`、`parseNth()`、`syncBridgeChecks()`、`renderStructure()`、`buildStructureActions()`（锁图标 / 只有 ✕ / ↑↓✕ 三连）、`buildIconBtn()/buildMoveBtn()`、`isLockedSection()/isLockedBridge()`、拖拽事件组、`seqLabelOf()`、`normalizeSections()` |
 | 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
 | 作者 / 作品名 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`syncMetaArea()`（两个开关控制显隐）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |
 | 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`（顶栏不放按钮，只走快捷键；存 60 步快照，连续输入合并成一步） |
-| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`、`TAG_BARE` 裸标签行、`stripTags()`（剥行内标签）、`decodeTxt()/readTxtFile()`（读 .txt）（拆结构 → 按内容去重落到 v1/v2/v3 → 重绘三栏） |
+| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`（流程：建结构 → 分版本 → 写文字 → 同步开关 → 重绘）、`buildImportedSections()`、`assignSlots()`（按内容去重落到 v1/v2/v3）、`writeImportedTexts()`、`syncImportedSwitches()`、`importNote()`、`bodyOfItem()`、`openImport()/closeImport()`、`TAG_BARE` 裸标签行、`stripTags()`（剥行内标签）、`decodeTxt()/readTxtFile()`（读 .txt） |
 | 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
 | 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 

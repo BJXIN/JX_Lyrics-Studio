@@ -111,6 +111,13 @@
   function deserializeSections(list){
     return (Array.isArray(list) ? list : []).map(sectionFromRaw);
   }
+  /* 按版本容量生成空表：cap≥2 的类型才有第二版、cap≥3 才有第三版；
+     开关表（false）与文字表（''）共用这一处，避免手写清单漏项 */
+  function blankByCap(minCap, fill){
+    var o = {};
+    TYPES.forEach(function(t){ if(t.cap >= minCap) o[t.id] = fill; });
+    return o;
+  }
   function defaultState(){
     var texts = {};
     TYPES.forEach(function(t){ texts[t.id] = ''; });
@@ -124,10 +131,10 @@
       authorOn: true,
       authorName: AUTHOR_DEFAULT,
       workName: '',
-      dualOn: { preverse: false, verse: false, prechorus: false, chorus: false, bridge: false },
-      thirdOn: { prechorus: false, chorus: false, bridge: false },
-      altTexts: { preverse: '', verse: '', prechorus: '', chorus: '', bridge: '' },
-      altTexts3: { prechorus: '', chorus: '', bridge: '' }
+      dualOn: blankByCap(2, false),
+      thirdOn: blankByCap(3, false),
+      altTexts: blankByCap(2, ''),
+      altTexts3: blankByCap(3, '')
     };
   }
   /* 新键写入；旧键只迁移已填写的歌词文字，结构统一使用新的默认预设 */
@@ -243,6 +250,13 @@
   }
 
   function pad2(n){ return n < 10 ? '0' + n : String(n); }
+  /* 建节点三件套（标签 + 类名 + 文字）在同一段里重复几十次，抽成一行 */
+  function mkEl(tag, cls, text){
+    var el = document.createElement(tag);
+    if(cls) el.className = cls;
+    if(text !== undefined) el.textContent = text;
+    return el;
+  }
   function textOf(type){ return (state.texts[type] || ''); }
   function altOf(type){ return (state.altTexts && state.altTexts[type]) || ''; }
   function alt3Of(type){ return (state.altTexts3 && state.altTexts3[type]) || ''; }
@@ -344,6 +358,44 @@
 
   /* ===== 5 01 段落内容卡 ===== */
 
+  /* v2 / v3 开关：label + checkbox，只有属性名、文案和「v3 要等 v2 开」的规则不同 */
+  function buildVersionSwitch(t, ver){
+    var isBridge = (t.id === 'bridge');
+    var isThird = (ver === 3);
+    var label = document.createElement('label');
+    label.className = 'dual-switch';
+    label.title = isThird
+      ? (isBridge ? '写入第二个追加的 [Bridge] 内容（第三版）' : '写入结构里第三个 [' + t.label + '] 的内容，与第一段逐字对照着色')
+      : (isBridge ? '写入「追加的 [Bridge]」内容（第二版）；跟在副歌后的桥是第一版' : '写入结构里第二个 [' + t.label + '] 的内容，与本段逐字对照着色');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.setAttribute(isThird ? 'data-third' : 'data-dual', t.id);
+    cb.checked = isThird ? isThirdOn(t.id) : isDualOn(t.id);
+    if(isThird){
+      cb.disabled = !isDualOn(t.id);
+      label.hidden = !isDualOn(t.id);
+    }
+    label.appendChild(cb);
+    label.appendChild(mkEl('span', '', 'v' + ver));
+    return label;
+  }
+
+  /* 卡片头部：序号、色点、标签、中文名、v1 标记与 v2 / v3 开关 */
+  function buildCardHead(t, i){
+    var head = document.createElement('div');
+    head.className = 'sec-head';
+    head.appendChild(mkEl('span', 'sec-index', pad2(i + 1)));
+    var dot = mkEl('span', 'dot');
+    dot.setAttribute('aria-hidden', 'true');
+    head.appendChild(dot);
+    head.appendChild(mkEl('span', 'sec-tag', '[' + t.label + ']'));
+    head.appendChild(mkEl('span', 'sec-cn', t.cn));
+    if(canDual(t.id)) head.appendChild(mkEl('span', 'sec-seq', 'v1'));
+    if(canDual(t.id)) head.appendChild(buildVersionSwitch(t, 2));
+    if(canThird(t.id)) head.appendChild(buildVersionSwitch(t, 3));
+    return head;
+  }
+
   function buildCards(){
     var frag = document.createDocumentFragment();
     TYPES.filter(function(t){ return !t.noInput; }).forEach(function(t, i){
@@ -351,82 +403,12 @@
       card.className = 'sec-card';
       card.style.setProperty('--tag', t.tag);
 
-      var head = document.createElement('div');
-      head.className = 'sec-head';
-
-      var idx = document.createElement('span');
-      idx.className = 'sec-index';
-      idx.textContent = pad2(i + 1);
-
-      var dot = document.createElement('span');
-      dot.className = 'dot';
-      dot.setAttribute('aria-hidden', 'true');
-
-      var tag = document.createElement('span');
-      tag.className = 'sec-tag';
-      tag.textContent = '[' + t.label + ']';
-
-      var cn = document.createElement('span');
-      cn.className = 'sec-cn';
-      cn.textContent = t.cn;
-
-      var seq1 = null;
-      if(canDual(t.id)){
-        seq1 = document.createElement('span');
-        seq1.className = 'sec-seq';
-        seq1.textContent = 'v1';
-      }
-
-      var dual = null;
-      if(canDual(t.id)){
-        dual = document.createElement('label');
-        dual.className = 'dual-switch';
-        dual.title = t.id === 'bridge'
-          ? '写入「追加的 [Bridge]」内容（第二版）；跟在副歌后的桥是第一版'
-          : '写入结构里第二个 [' + t.label + '] 的内容，与本段逐字对照着色';
-        var cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.setAttribute('data-dual', t.id);
-        cb.checked = isDualOn(t.id);
-        dual.appendChild(cb);
-        var cbLabel = document.createElement('span');
-        cbLabel.textContent = 'v2';
-        dual.appendChild(cbLabel);
-      }
-
-      var third = null;
-      if(canThird(t.id)){
-        third = document.createElement('label');
-        third.className = 'dual-switch';
-        third.title = t.id === 'bridge'
-          ? '写入第二个追加的 [Bridge] 内容（第三版）'
-          : '写入结构里第三个 [' + t.label + '] 的内容，与第一段逐字对照着色';
-        var cb3 = document.createElement('input');
-        cb3.type = 'checkbox';
-        cb3.setAttribute('data-third', t.id);
-        cb3.checked = isThirdOn(t.id);
-        cb3.disabled = !isDualOn(t.id);
-        third.hidden = !isDualOn(t.id);
-        third.appendChild(cb3);
-        var cb3Label = document.createElement('span');
-        cb3Label.textContent = 'v3';
-        third.appendChild(cb3Label);
-      }
-
-      head.appendChild(idx);
-      head.appendChild(dot);
-      head.appendChild(tag);
-      head.appendChild(cn);
-      if(seq1) head.appendChild(seq1);
-      if(dual) head.appendChild(dual);
-      if(third) head.appendChild(third);
-
       var body = document.createElement('div');
       body.className = 'sec-body';
       body.setAttribute('data-body', t.id);
       fillCardBody(body, t);
 
-      card.appendChild(head);
+      card.appendChild(buildCardHead(t, i));
       card.appendChild(body);
       frag.appendChild(card);
     });
@@ -1076,11 +1058,11 @@
     return out;
   }
 
-  /* 结构列表里标签后的版本标记：默认 v1，开启第二/三段后按位置给 v2 / v3 */
-  var NO_SEQ_TYPES = { intro:1, interlude:1, outro:1 };
+  /* 结构列表里标签后的版本标记：默认 v1，开启第二/三段后按位置给 v2 / v3；
+     只有一版（cap＝1）的类型不标 */
   function seqLabelOf(idx){
     var s = state.sections[idx];
-    if(!s || NO_SEQ_TYPES[s.type]) return '';
+    if(!s || !canDual(s.type)) return '';
     var type = s.type;
     var dualOn = !!(state.dualOn && state.dualOn[type]);
     var thirdOn = !!(dualOn && state.thirdOn && state.thirdOn[type]);
@@ -1098,6 +1080,62 @@
     return 'v2';
   }
 
+  /* 结构段的锁定判定：预设段 / 导入段（fixed）不能拖不能删；追加的桥位置固定，只能撤掉 */
+  function isLockedSection(s){ return !s.manual || !!s.fixed; }
+  function isLockedBridge(s){ return s.type === 'bridge' && !!s.manual && !s.fixed; }
+
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+
+  /* ↑ / ↓ / ✕ 三个小按钮：类名、aria 与文字按动作统一 */
+  function buildIconBtn(act, t){
+    var isDel = (act === 'del');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = isDel ? 'icon-btn del' : 'icon-btn';
+    b.setAttribute('data-act', act);
+    if(!isDel) b.setAttribute('aria-label', (act === 'up' ? '上移 ' : '下移 ') + t.label);
+    if(isDel) b.setAttribute('aria-label', '移除 ' + t.label);
+    b.textContent = isDel ? '✕' : (act === 'up' ? '↑' : '↓');
+    return b;
+  }
+  /* 到头 / 固定住的移序按钮：置灰并写明原因 */
+  function buildMoveBtn(act, t, frozen, tip){
+    var b = buildIconBtn(act, t);
+    if(frozen){
+      b.disabled = true;
+      b.style.opacity = '.32';
+      b.style.cursor = 'default';
+      b.title = tip;
+    }
+    return b;
+  }
+
+  /* 行尾操作区：锁图标 / 只有 ✕ / ↑↓✕ 三连 */
+  function buildStructureActions(s, t, i){
+    var acts = document.createElement('span');
+    acts.className = 'st-actions';
+
+    if(isLockedSection(s)){
+      var lock = mkEl('span', 'st-lock');
+      lock.title = s.fixed ? '导入生成的结构固定' : '预设结构固定';
+      lock.setAttribute('aria-label', lock.title);
+      lock.innerHTML = LOCK_SVG;
+      acts.appendChild(lock);
+      return acts;
+    }
+    if(isLockedBridge(s)){
+      acts.appendChild(buildIconBtn('del', t));
+      return acts;
+    }
+
+    var isHead = (s.type === 'intro');
+    var isTail = (s.type === 'outro');
+    acts.appendChild(buildMoveBtn('up', t, isHead || isTail || i === 0, isHead ? '前奏固定在最前面' : ''));
+    acts.appendChild(buildMoveBtn('down', t, isHead || isTail || i === state.sections.length - 1, isTail ? '尾奏固定在最后面' : ''));
+    acts.appendChild(buildIconBtn('del', t));
+    return acts;
+  }
+
   function renderStructure(){
     /* 每次渲染都归一：前奏只留一个且在最前，尾奏只留一个且在最后 */
     state.sections = normalizeSections(state.sections);
@@ -1110,87 +1148,23 @@
       var t = TYPE_MAP[s.type];
       var li = document.createElement('li');
       li.className = 'st-item';
-      /* fixed：导入出来的段，结构锁死；manual：手动追加的桥 */
-      var pinned = (s.type === 'intro' || s.type === 'outro');
-      var locked = !s.manual || !!s.fixed;
-      var lockedBridge = (s.type === 'bridge' && s.manual && !s.fixed);
       li.setAttribute('data-uid', s.uid);
-      li.setAttribute('draggable', (!locked && !lockedBridge) ? 'true' : 'false');
+      li.setAttribute('draggable', (!isLockedSection(s) && !isLockedBridge(s)) ? 'true' : 'false');
       li.style.setProperty('--tag', t.tag);
-      if(pinned) li.classList.add('is-pinned');
+      if(s.type === 'intro' || s.type === 'outro') li.classList.add('is-pinned');
 
-      var num = document.createElement('span');
-      num.className = 'st-num';
-      num.textContent = pad2(i + 1);
-
-      var tag = document.createElement('span');
-      tag.className = 'st-tag';
-      tag.textContent = '[' + t.label + ']';
-      tag.style.color = t.tag;
-
-      var seq = document.createElement('span');
-      seq.className = 'st-seq';
-      seq.textContent = seqLabelOf(i);
-
-      var acts = document.createElement('span');
-      acts.className = 'st-actions';
-
-      if(locked){
-        /* 预设 / 导入出来的段落：位置与去留都固定 */
-        var lock = document.createElement('span');
-        lock.className = 'st-lock';
-        lock.title = s.fixed ? '导入生成的结构固定' : '预设结构固定';
-        lock.setAttribute('aria-label', lock.title);
-        lock.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
-        acts.appendChild(lock);
-      } else if(lockedBridge){
-        /* 追加的桥固定在落点上，只能点 ✕ 撤掉 */
-        var delB = document.createElement('button');
-        delB.type = 'button'; delB.className = 'icon-btn del'; delB.setAttribute('data-act', 'del');
-        delB.setAttribute('aria-label', '移除 ' + t.label); delB.textContent = '✕';
-        acts.appendChild(delB);
-      } else {
-
-      var pinnedHead = (s.type === 'intro');
-      var pinnedTail = (s.type === 'outro');
-
-      var up = document.createElement('button');
-      up.type = 'button'; up.className = 'icon-btn'; up.setAttribute('data-act', 'up');
-      up.setAttribute('aria-label', '上移 ' + t.label); up.textContent = '↑';
-      if(pinnedHead || pinnedTail || i === 0){
-        up.disabled = true;
-        up.style.opacity = '.32';
-        up.style.cursor = 'default';
-        up.title = pinnedHead ? '前奏固定在最前面' : '';
-      }
-
-      var down = document.createElement('button');
-      down.type = 'button'; down.className = 'icon-btn'; down.setAttribute('data-act', 'down');
-      down.setAttribute('aria-label', '下移 ' + t.label); down.textContent = '↓';
-      if(pinnedHead || pinnedTail || i === state.sections.length - 1){
-        down.disabled = true;
-        down.style.opacity = '.32';
-        down.style.cursor = 'default';
-        down.title = pinnedTail ? '尾奏固定在最后面' : '';
-      }
-
-      var del = document.createElement('button');
-      del.type = 'button'; del.className = 'icon-btn del'; del.setAttribute('data-act', 'del');
-      del.setAttribute('aria-label', '移除 ' + t.label); del.textContent = '✕';
-
-      acts.appendChild(up); acts.appendChild(down); acts.appendChild(del);
-      }
-
-      var dot = document.createElement('span');
-      dot.className = 'dot';
+      var dot = mkEl('span', 'dot');
       dot.style.background = t.tag;
       dot.setAttribute('aria-hidden', 'true');
 
+      var tag = mkEl('span', 'st-tag', '[' + t.label + ']');
+      tag.style.color = t.tag;
+
       li.appendChild(dot);
-      li.appendChild(num);
+      li.appendChild(mkEl('span', 'st-num', pad2(i + 1)));
       li.appendChild(tag);
-      li.appendChild(seq);
-      li.appendChild(acts);
+      li.appendChild(mkEl('span', 'st-seq', seqLabelOf(i)));
+      li.appendChild(buildStructureActions(s, t, i));
       elList.appendChild(li);
     });
 
@@ -1741,15 +1715,15 @@
     return { items: items, unknown: unknown, orphan: orphan, stripped: stripped };
   }
 
-  function importLyrics(text){
-    var res = splitLyrics(text);
-    var items = res.items.slice(0, MAX_SECTIONS);
-    if(!items.length){ toast('没认出段落标签，请按 [Verse]、[Chorus] 这样写'); return false; }
-    flushHistory();  /* 导入前的状态先进撤销栈 */
+  /* 段落里除标签外的正文（几行拼回一段） */
+  function bodyOfItem(items, i){
+    return trimmedStr(((items[i] && items[i].body) || []).join('\n'));
+  }
 
-    /* 建结构：整份结构都由导入生成，全部打上 fixed＝不可拖动、不可删；
-       桥另外记下它后面跟的段落，用来算版本（v1 / v2 / v3） */
-    var list = items.map(function(it, i){
+  /* 建结构：整份都由导入生成，全部打上 fixed＝不可拖动、不可删；
+     桥另外记下它后面跟的段落，用来算版本（v1 / v2 / v3） */
+  function buildImportedSections(items){
+    return items.map(function(it, i){
       var s = mkSection(it.type);
       s.fixed = true;
       if(it.type === 'bridge'){
@@ -1761,53 +1735,55 @@
       }
       return s;
     });
+  }
 
-    /* 每段落到哪一版：和 02 栏同一套规则——
-       普通段落按同类第几次出现；桥看落点，且只有两个以上桥时才用第二版起 */
-    var seen = {};
-    list.forEach(function(s){ seen[s.type] = (seen[s.type] || 0) + 1; });
-    var kinds = {};
-    list.forEach(function(s){ if(s.type === 'bridge' && s.manual) kinds[s.manual] = true; });
+  /* 每段落到哪一版：同一类的多次出现先按内容去重——内容和已有某一版一模一样就复用那一版
+     （不占新版本），内容不一样才依次占 v1 / v2 / v3；超出 cap 的记进 overflow。
+     桥另算：只有两个以上桥时才用第二版起，[Pre-Chorus] 前且 [Verse] 前也有桥时用第三版 */
+  function assignSlots(items, list){
+    var seen = {}, kinds = {};
+    list.forEach(function(s){
+      seen[s.type] = (seen[s.type] || 0) + 1;
+      if(s.type === 'bridge' && s.manual) kinds[s.manual] = true;
+    });
 
-    /* 分版本：同一类的多次出现先按内容去重——
-       内容和已有某一版一模一样就复用那一版（不占新版本），
-       内容不一样才依次占 v1 / v2 / v3 */
-    var capOf = function(type){ var t = TYPE_MAP[type]; return t ? t.cap : 1; };
     var used = {}, slots = [], overflow = 0;
     list.forEach(function(s, i){
       var type = s.type;
       if(TYPE_MAP[type].noInput){ slots.push(0); return; }
       if(type === 'bridge'){
         if(seen.bridge < 2){ slots.push(1); return; }
-        slots.push(s.manual && s.manual === 'beforePC' && kinds.beforeVerse ? 3 : 2);
+        slots.push(s.manual === 'beforePC' && kinds.beforeVerse ? 3 : 2);
         return;
       }
-      var body = trimmedStr(((items[i] && items[i].body) || []).join('\n'));
+      var body = bodyOfItem(items, i);
       if(!body){ slots.push(0); return; }
       var pool = used[type] || (used[type] = []);
-      var hit = -1;
-      for(var k = 0; k < pool.length; k++){
-        if(pool[k] === body){ hit = k; break; }
-      }
+      var hit = pool.indexOf(body);
       if(hit >= 0){ slots.push(hit + 1); return; }
-      if(pool.length >= capOf(type)){ overflow++; slots.push(0); return; }
+      if(pool.length >= TYPE_MAP[type].cap){ overflow++; slots.push(0); return; }
       pool.push(body);
       slots.push(pool.length);
     });
+    return { slots: slots, overflow: overflow, seen: seen };
+  }
 
-    /* 写文字：同一版只写一次（内容重复的就是同一版）；导入里没出现的类型保持原样 */
+  /* 写文字：同一版只写一次（内容重复的就是同一版）；导入里没出现的类型保持原样 */
+  function writeImportedTexts(items, list, slots){
     var alt = ensureAlt(), alt3 = ensureAlt3();
     list.forEach(function(s, i){
-      var which = slots[i];
-      s.slot = which || 0;
+      var which = slots[i] || 0;
+      s.slot = which;
       if(!which) return;
-      var body = trimmedStr(((items[i] && items[i].body) || []).join('\n'));
+      var body = bodyOfItem(items, i);
       if(which === 1) state.texts[s.type] = body;
       else if(which === 2) alt[s.type] = body;
       else alt3[s.type] = body;
     });
+  }
 
-    /* 开关：用到第二 / 第三版才打开；桥只有一段时就回到第一版 */
+  /* 开关：用到第二 / 第三版才打开；桥只有一段时回到第一版 */
+  function syncImportedSwitches(seen, list){
     Object.keys(seen).forEach(function(type){
       if(!canDual(type) || type === 'bridge') return;
       var maxSlot = 0;
@@ -1816,6 +1792,29 @@
       if(maxSlot >= 3 && canThird(type)) state.thirdOn[type] = true;
     });
     if(seen.bridge) state.dualOn.bridge = seen.bridge >= 2;
+  }
+
+  /* 结果提示：拆了几段，以及各种被处理掉的情况 */
+  function importNote(res, count, overflow){
+    var note = '已拆回 ' + count + ' 段';
+    if(res.items.length > count) note += '（超过 ' + MAX_SECTIONS + ' 段，后面的没导入）';
+    if(overflow) note += '；' + overflow + ' 段超出可存版本（同类最多 v1–v3），文字没放进去';
+    if(res.unknown) note += '；' + res.unknown + ' 个多余标签已删掉';
+    if(res.stripped) note += '；' + res.stripped + ' 行里夹带的标签已清掉';
+    if(res.orphan) note += '；第一个标签前的文字已忽略';
+    return note;
+  }
+
+  function importLyrics(text){
+    var res = splitLyrics(text);
+    var items = res.items.slice(0, MAX_SECTIONS);
+    if(!items.length){ toast('没认出段落标签，请按 [Verse]、[Chorus] 这样写'); return false; }
+    flushHistory();  /* 导入前的状态先进撤销栈 */
+
+    var list = buildImportedSections(items);
+    var plan = assignSlots(items, list);
+    writeImportedTexts(items, list, plan.slots);
+    syncImportedSwitches(plan.seen, list);
 
     state.sections = normalizeSections(list);
     /* 导入出来的结构都是可自由拖删的自定义段，不属于经典 / 完全，
@@ -1825,13 +1824,7 @@
     buildCards();
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();
 
-    var note = '已拆回 ' + items.length + ' 段';
-    if(res.items.length > items.length) note += '（超过 ' + MAX_SECTIONS + ' 段，后面的没导入）';
-    if(overflow) note += '；' + overflow + ' 段超出可存版本（同类最多 v1–v3），文字没放进去';
-    if(res.unknown) note += '；' + res.unknown + ' 个多余标签已删掉';
-    if(res.stripped) note += '；' + res.stripped + ' 行里夹带的标签已清掉';
-    if(res.orphan) note += '；第一个标签前的文字已忽略';
-    toast(note);
+    toast(importNote(res, items.length, plan.overflow));
     return true;
   }
 
