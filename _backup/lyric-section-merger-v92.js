@@ -11,7 +11,7 @@
      7  03 完整歌词    选项、作品信息、稿纸渲染、导出拼接
      8  复制 / 下载 / 重置
      9  撤销 / 重做
-    10  反向导入       整首歌词拆回 01 / 02
+    10  导入歌词       整首歌词拆回 01 / 02
     11  作者 / 作品名  内联输入的读写与显隐
     12  初始化         绑定事件、恢复存档
    ========================================================================== */
@@ -39,7 +39,7 @@
 
   /* 三套预设：经典＝最简结构，完全＝13 段（多 Pre-Chorus 与桥后副歌），空白＝0 段；
      前两套第一段 [Verse] 前都带一段带锁的 [Pre-Verse]（＝默认单），选双时再补第二段。
-     空白用于「从零搭」和「反向导入」：导入出来的段落全部可拖动、可删，不受预设锁定 */
+     导入由顶栏「导入歌词」生成：导入出来的段落整份锁死，不可拖动、不可删 */
   var PRESETS = {
     full:    ['intro','preverse','verse','prechorus','chorus','interlude','verse','prechorus','chorus','bridge','prechorus','chorus','outro'],
     classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro'],
@@ -61,8 +61,7 @@
   var elPvSingle = document.getElementById('pvSingle');
   var elPvDual = document.getElementById('pvDual');
   var elEmpty = document.getElementById('structureEmpty');
-  var elImportEntry = document.getElementById('importEntry');
-  var elBtnImportInline = document.getElementById('btnImportInline');
+  var elBtnImportTop = document.getElementById('btnImportTop');
   var elSheet = document.getElementById('lyricSheet');
   var elStats = document.getElementById('stats');
   var elSave = document.getElementById('saveStatus');
@@ -71,13 +70,11 @@
   var optSkip = document.getElementById('optSkip');
   var optWork = document.getElementById('optWork');
   var optAuthor = document.getElementById('optAuthor');
-  var elUndo = document.getElementById('btnUndo');
-  var elRedo = document.getElementById('btnRedo');
   var elModal = document.getElementById('importModal');
   var elImportText = document.getElementById('importText');
   var elImportMsg = document.getElementById('importMsg');
-var elImportFileBtn = document.getElementById('importFileBtn');
-var elImportFile = document.getElementById('importFile');
+  var elImportFileBtn = document.getElementById('importFileBtn');
+  var elImportFile = document.getElementById('importFile');
   var elWorkName = document.getElementById('workName');
   var elAuthorName = document.getElementById('authorName');
   var elMetaFields = document.getElementById('metaFields');
@@ -158,11 +155,11 @@ var elImportFile = document.getElementById('importFile');
         });
       }
       /* 结构也恢复：上次选的预设、单/双 Pre-Verse、追加的桥都原样回来；
-         [].length 为 0 也照存（「导入」预设就是空结构），只有从来没存过才用默认的「经典」 */
+         [].length 为 0 也照存（导入生成的空结构），只有从来没存过才用默认的「经典」 */
       if(Array.isArray(saved.sections)){
         st.sections = normalizeSections(saved.sections.slice(0, MAX_SECTIONS));
       }
-      /* 旧存档里的 blank 就是现在的「导入」 */
+      /* 旧存档里的 blank 就是现在的导入结构 */
       var savedKey = saved.presetKey === 'blank' ? 'import' : saved.presetKey;
       st.presetKey = PRESETS[savedKey] ? savedKey : detectPresetKeyOf(st.sections);
       st.showCn = !!saved.showCn;
@@ -822,7 +819,7 @@ var elImportFile = document.getElementById('importFile');
         state.presetKey = key;
         state.sections = normalizeSections(PRESETS[key].map(mkSection));
         renderStructure(); renderLyric(); updateMeta(); scheduleSave();
-        toast(key === 'import' ? '已切到「导入」：点下方的导入按钮粘贴整首歌词' : '已套用预设结构');
+        toast('已套用预设结构');
       });
     });
   }
@@ -1181,18 +1178,6 @@ var elImportFile = document.getElementById('importFile');
 
     syncBridgeChecks();
     syncPvChecks();
-    syncImportEntry();
-  }
-
-  /* 「导入」预设且还没有结构时：02 里只留一个导入按钮，
-     单/双 [Pre-Verse]、追加 [Bridge]、结构列表都先藏起来 */
-  function syncImportEntry(){
-    var on = currentPresetKey() === 'import' && !state.sections.length;
-    if(elImportEntry) elImportEntry.hidden = !on;
-    if(elPvTools) elPvTools.hidden = on;
-    if(elBridgeTools) elBridgeTools.hidden = on;
-    if(elList) elList.hidden = on;
-    if(elEmpty) elEmpty.style.display = on ? 'none' : (state.sections.length ? 'none' : 'block');
   }
 
   elList.addEventListener('click', function(e){
@@ -1332,7 +1317,7 @@ var elImportFile = document.getElementById('importFile');
     if(!state.sections.length){
       var hint = document.createElement('p');
       hint.className = 'sheet-hint';
-      hint.textContent = '结构还是空的——在中间栏选一套预设，或用「导入」按歌词拆出结构，这里就会实时生成完整歌词。';
+      hint.textContent = '结构还是空的——在中间栏选一套预设，或用顶部的「导入歌词」按歌词拆出结构，这里就会实时生成完整歌词。';
       elSheet.appendChild(hint);
       updateStats();
       return;
@@ -1601,15 +1586,11 @@ var elImportFile = document.getElementById('importFile');
       })
     });
   }
-  function syncHistoryUI(){
-    if(elUndo) elUndo.disabled = hIdx <= 0;
-    if(elRedo) elRedo.disabled = hIdx >= history.length - 1;
-  }
+
   function historyReset(){
     clearTimeout(hTimer);
     history = [snap()];
     hIdx = 0;
-    syncHistoryUI();
   }
   function pushHistory(){
     if(applying) return;
@@ -1619,7 +1600,6 @@ var elImportFile = document.getElementById('importFile');
     history.push(s);
     if(history.length > HISTORY_MAX) history.shift();
     hIdx = history.length - 1;
-    syncHistoryUI();
   }
   /* 连续敲字只算一步：停顿 420ms 后才落一笔 */
   function rememberSoon(){
@@ -1655,7 +1635,6 @@ var elImportFile = document.getElementById('importFile');
     renderStructure(); renderLyric(); updateMeta();
     scheduleSave();
     applying = false;
-    syncHistoryUI();
   }
   function undo(){
     flushHistory();
@@ -1671,8 +1650,6 @@ var elImportFile = document.getElementById('importFile');
     applySnap(history[hIdx]);
     toast('已重做');
   }
-  on(elUndo, 'click', undo);
-  on(elRedo, 'click', redo);
   document.addEventListener('keydown', function(e){
     if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if(elModal && !elModal.hidden) return;      /* 弹窗里交给输入框自己的撤销 */
@@ -1681,7 +1658,7 @@ var elImportFile = document.getElementById('importFile');
     else if(k === 'y'){ e.preventDefault(); redo(); }
   });
 
-  /* ===== 反向导入：整首歌词拆回 01 / 02 ===== */
+  /* ===== 导入歌词：整首歌词拆回 01 / 02 ===== */
   /* 标签别名按优先级排：先认 pre-verse / pre-chorus，别被 verse / chorus 抢走 */
   var TAG_RULES = [
     [/pre[\s-]?verse|预主歌/, 'preverse'],
@@ -1850,7 +1827,7 @@ var elImportFile = document.getElementById('importFile');
     reader.onerror = function(){ if(elImportMsg) elImportMsg.textContent = '文件读不出来，换个 txt 再试'; };
     reader.readAsArrayBuffer(file);
   }
-  on(elBtnImportInline, 'click', openImport);
+  on(elBtnImportTop, 'click', openImport);
   on(elImportFileBtn, 'click', function(){ if(elImportFile) elImportFile.click(); });
   on(elImportFile, 'change', function(){
     readTxtFile(elImportFile.files && elImportFile.files[0]);
