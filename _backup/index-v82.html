@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=81">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=82">
 </head>
 <body>
 
@@ -47,12 +47,13 @@
   <section class="panel" aria-labelledby="h-structure">
     <div class="panel-head">
       <h2 id="h-structure">02 段落结构</h2>
-      <span class="tip-i" tabindex="0" role="note" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉。">!</span>
+      <span class="tip-i" tabindex="0" role="note" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉；「空白」只清结构，01 里写好的文字都留着；反向导入的结构也放在「空白」下，可自由拖删。">!</span>
     </div>
     <div class="panel-body">
       <div class="presets presets-top">
         <button type="button" class="btn" data-preset="classic">经典</button>
         <button type="button" class="btn" data-preset="full">完全</button>
+        <button type="button" class="btn" data-preset="blank">空白</button>
       </div>
       <div class="bridge-tools" id="pvTools">
         <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" id="pvTipI">!</span>设置 <span class="st-tag st-tag-pv">[Pre-Verse]</span></span>
@@ -85,10 +86,10 @@
             <button type="button" class="bridge-add" id="bridgeAddChorus">添加</button>
           </div>
         </div>
-        <p class="bridge-tip" id="bridgeTip">先在上方选一套预设结构，再追加 Bridge</p>
+        <p class="bridge-tip" id="bridgeTip">先搭好结构（选预设或反向导入），再追加 Bridge</p>
       </div>
       <ol class="structure-list" id="structureList"></ol>
-      <p class="hint" id="structureEmpty">请选择结构</p>
+      <p class="hint" id="structureEmpty">结构为空，可用「反向导入」按歌词拆，或先选一套预设</p>
     </div>
   </section>
 
@@ -151,6 +152,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=81"></script>
+<script src="js/lyric-section-merger.js?v=82"></script>
 </body>
 </html>

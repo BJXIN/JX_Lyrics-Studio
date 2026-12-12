@@ -37,11 +37,13 @@
   var MAX_SECTIONS = 24;
   var AUTHOR_DEFAULT = 'BJ_Xin白敬新';
 
-  /* 两套预设：经典＝最简结构，完全＝13 段（多 Pre-Chorus 与桥后副歌）；
-     两套第一段 [Verse] 前都带一段带锁的 [Pre-Verse]（＝默认单），选双时再补第二段 */
+  /* 三套预设：经典＝最简结构，完全＝13 段（多 Pre-Chorus 与桥后副歌），空白＝0 段；
+     前两套第一段 [Verse] 前都带一段带锁的 [Pre-Verse]（＝默认单），选双时再补第二段。
+     空白用于「从零搭」和「反向导入」：导入出来的段落全部可拖动、可删，不受预设锁定 */
   var PRESETS = {
     full:    ['intro','preverse','verse','prechorus','chorus','interlude','verse','prechorus','chorus','bridge','prechorus','chorus','outro'],
-    classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro']
+    classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro'],
+    blank:   []
   };
 
   /* ===== DOM ===== */
@@ -812,7 +814,7 @@
         state.presetKey = key;
         state.sections = normalizeSections(PRESETS[key].map(mkSection));
         renderStructure(); renderLyric(); updateMeta(); scheduleSave();
-        toast('已套用预设结构');
+        toast(key === 'blank' ? '已清空结构，可用反向导入，或直接追加 [Bridge] 搭' : '已套用预设结构');
       });
     });
   }
@@ -1314,7 +1316,7 @@
     if(!state.sections.length){
       var hint = document.createElement('p');
       hint.className = 'sheet-hint';
-      hint.textContent = '结构还是空的——在中间栏选一套预设结构，这里就会实时生成完整歌词。';
+      hint.textContent = '结构还是空的——在中间栏选一套预设，或用「反向导入」按歌词拆出结构，这里就会实时生成完整歌词。';
       elSheet.appendChild(hint);
       updateStats();
       return;
@@ -1761,7 +1763,9 @@
     });
 
     state.sections = normalizeSections(list);
-    state.presetKey = detectPresetKeyOf(state.sections);
+    /* 导入出来的结构都是可自由拖删的自定义段，不属于经典 / 完全，
+       所以预设高亮落在「空白」这套上（＝从零起稿的底） */
+    state.presetKey = detectPresetKeyOf(state.sections) || 'blank';
     elContent.innerHTML = '';
     buildCards();
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();

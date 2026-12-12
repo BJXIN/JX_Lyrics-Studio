@@ -31,7 +31,7 @@
 | 面板 | 标题 | 头部 | 作用 |
 | --- | --- | --- | --- |
 | 01 | 段落内容 | 左 `!` 说明、右「清空全部」 | 每个可填写段落一张卡片（`[Pre-Verse]`→`[Outro]`），填第一段，按需开第二、三段做逐字对照 |
-| 02 | 段落结构 | 左 `!` 说明 | 选「经典 / 完全」预设 → 设 `[Pre-Verse]` 单或双 → 追加 `[Bridge]` → 下方是带锁的结构序列 |
+| 02 | 段落结构 | 左 `!` 说明 | 选「经典 / 完全 / 空白」预设 → 设 `[Pre-Verse]` 单或双 → 追加 `[Bridge]` → 下方是带锁的结构序列 |
 | 03 | 完整歌词 | 左「反向导入」、右「复制歌词 / 下载 .txt」 | 按结构实时拼出成品歌词，可切中文标题、跳过空段、分开关「作品名称」「作者信息」；也能把整首歌词反向拆回 01 / 02 |
 
 三栏是单向流水：01 决定文字、02 决定顺序与段数、03 只读渲染，改动任何一栏另外两栏立即跟着更新。
@@ -99,18 +99,20 @@ v1 清空   v2 清空   v3 清空
 
 ## 4. 02 段落结构
 
-### 4.1 预设（顺序固定为 经典 → 完全）
+### 4.1 预设（顺序固定为 经典 → 完全 → 空白）
 
 | 预设 | 结构序列 | 段数 |
 | --- | --- | --- |
 | 经典 classic | `Intro, Pre-Verse, Verse, Chorus, Interlude, Verse, Chorus, Bridge, Chorus, Outro` | 10 |
 | 完全 full | `Intro, Pre-Verse, Verse, Pre-Chorus, Chorus, Interlude, Verse, Pre-Chorus, Chorus, Bridge, Pre-Chorus, Chorus, Outro` | 13 |
+| 空白 blank | 空 | 0 |
 
-- 两套预设第一段 `[Verse]` 前都带一段带锁的 `[Pre-Verse]`，即默认单；经典 10 段、完全 13 段。
+- 经典、完全两套第一段 `[Verse]` 前都带一段带锁的 `[Pre-Verse]`，即默认单；经典 10 段、完全 13 段。
 - 经典没有 `[Pre-Chorus]`；完全在第二段主歌前后补了 `[Pre-Chorus]`，并多一个桥后副歌。
-
+- **空白**是 0 段空结构：只清 `02` 的段落结构，`01` 里写好的文字全部保留；点它之后可以从零搭、也可以直接反向导入。
+- 反向导入出来的结构一律记在「空白」这套上（导入的段全是可拖动、可删的自定义段，不加锁），所以导入后预设高亮显示「空白」。
 - 点预设会重建整段结构（未手动追加的部分全部重置）。
-- 预设内的段落**不可删除、不可拖动、不可改位置**（列表右侧显示锁形图标）。
+- 预设（经典 / 完全）内的段落**不可删除、不可拖动、不可改位置**（列表右侧显示锁形图标）；空白与导入的结构不受此限，前奏、尾奏除外。
 - 列表行显示：序号 + `[类型]` + 版本标记（如 `v2`、`v3`），不显示已填写的文字预览。
 
 ### 4.2 设置 [Pre-Verse]
@@ -127,7 +129,7 @@ v1 清空   v2 清空   v3 清空
 
 卡片内标题「追加 [Bridge]」居中，`!` 说明图标在该卡片最左侧、与标题垂直居中。
 
-- **可用落点随预设变化**：经典只有「`[Chorus]` 前」，完全有「`[Verse]` 前」「`[Pre-Chorus]` 前」「`[Chorus]` 前」。未选预设时整块不可用。
+- **可用落点随预设变化**：经典只有「`[Chorus]` 前」，完全有三处；空白（以及反向导入出来的结构）不限落点，结构里有哪些段落就开放哪些行。结构为空时整块不可用。
 - 「添加到第〔  〕」：留空＝全部位置；可填多个，用「、」「，」「,」空格等分隔均可（内部统一归一为 `、`）。填非法字符会提示。
 - 添加时**跳过该落点已经存在 Bridge 的位置**（不会重复加）。
 - 追加出来的 Bridge 段落**只能点 ✕ 删除，不能拖动**。
@@ -192,7 +194,7 @@ v1 清空   v2 清空   v3 清空
 state = {
   texts:    { intro, preverse, verse, prechorus, chorus, interlude, bridge, outro },   // 第一段
   sections: [ { uid, type, manual? } ],                                               // 段落结构序列
-  presetKey: 'classic',                                                               // 当前预设：classic / full；反向导入的结构为 null
+  presetKey: 'classic',                                                               // 当前预设：classic / full / blank；反向导入的结构记为 blank
   showCn:   false,                                                                    // 标题带中文名
   skipEmpty:true,                                                                     // 跳过空段落
   workOn:   true,                                                                     // 作品名称开关：关＝输入框隐藏、稿纸与导出都不带
@@ -208,7 +210,7 @@ state = {
 
 - 存储键：`lyric-section-merger:v4`；旧版本键 `v1/v2/v3` 会被读取并只迁移已填写的歌词文字，结构换成默认「经典」预设。
 - 落盘内容：文字、各开关、`presetKey`、`authorName`/`workName` 与 `sections`（`uid` / `type` / `manual`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥、作者信息都原样恢复；没有任何存档时用「经典」。撤销历史不落盘，刷新即清空。
-- 反向导入出来的自定义结构 `presetKey` 为 `null`，不会被硬套成「经典」而限制追加桥的落点。
+- 反向导入出来的自定义结构记在「空白」预设下（`presetKey = 'blank'`），既不会被硬套成「经典」，也不会限制追加桥的落点；点「空白」按钮只是清结构，导入前后的文字都在。
 - `manual` 标记用来区分「预设段」与「手动追加的 Bridge」——拖动、加锁、删不删都靠它判断。
 - 关闭 / 刷新提醒：`beforeunload` 里判断「有内容且本次还没复制或下载过」才拦一次；只要导出过就不再打扰，之后又改了内容会重新生效。自定义文案 `请确认歌词已保存/复制` 只在部分浏览器可见，Chrome / Edge 显示的是浏览器自带提示。
 - 段落总数上限 `MAX_SECTIONS = 24`。
@@ -223,7 +225,7 @@ state = {
 
 | 区块 | 主要内容 |
 | --- | --- |
-| 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位）、`PRESETS`（经典 10 段 / 完全 13 段）、`PRESET_BRIDGE_ROWS`、`DUAL_TYPES`、`THIRD_TYPES`、`STORE_KEY`、`MAX_SECTIONS` |
+| 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位）、`PRESETS`（经典 10 段 / 完全 13 段 / 空白 0 段）、`PRESET_BRIDGE_ROWS`、`DUAL_TYPES`、`THIRD_TYPES`、`STORE_KEY`、`MAX_SECTIONS` |
 | 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()`、`isObject()`、`mergeStrings()`、`mergeFlags()` |
 | 取值工具 | `textOf / altOf / alt3Of`、`ensureAlt / ensureAlt3`、`trimmedStr`、`countLines`、`isDualOn / isThirdOn`、`nthOf(idx,type)`、`textAtSection(idx)`（核心：某段最终显示什么） |
 | 版本判定 | `bridgeThirdReady()`、`bridgeVersionOf(kind)`、`secondSlotReady()`、`thirdSlotReady()` |
