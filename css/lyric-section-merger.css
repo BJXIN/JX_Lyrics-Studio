@@ -67,6 +67,9 @@ body{
 .btn.primary:hover{background:#ecb857}
 .btn.ghost{background:transparent;color:var(--ink-dim)}
 .btn.ghost:hover{color:var(--ink)}
+/* 顶栏「导入歌词」：淡绿填充，与主色的复制/下载区分开 */
+.btn.import-btn{justify-content:center;background:#a9d8a3;border-color:transparent;color:#16210f;font-weight:600}
+.btn.import-btn:hover{background:#b9e3b4;border-color:transparent;color:#16210f}
 .btn[disabled]{opacity:.34;cursor:not-allowed}
 .btn[disabled]:hover{background:var(--panel-2);border-color:var(--line);color:var(--ink)}
 .btn.ghost[disabled]:hover{background:transparent;color:var(--ink-dim)}
