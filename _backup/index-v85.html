@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=84">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=85">
 </head>
 <body>
 
@@ -47,7 +47,7 @@
   <section class="panel" aria-labelledby="h-structure">
     <div class="panel-head">
       <h2 id="h-structure">02 段落结构</h2>
-      <span class="tip-i" tabindex="0" role="note" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉；「导入」只清结构，01 里写好的文字都留着；导入出来的结构可自由拖删。">!</span>
+      <span class="tip-i" tabindex="0" role="note" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉；「导入」只清结构，01 里写好的文字都留着；导入出来的结构整份锁死，同样不能拖、不能删。">!</span>
     </div>
     <div class="panel-body">
       <div class="presets presets-top">
@@ -100,7 +100,6 @@
   <!-- ===== 面板 03：完整歌词 ===== -->
   <section class="panel lyric-panel" aria-labelledby="h-lyric">
     <div class="panel-head">
-      <button type="button" class="btn ghost" id="btnImport" title="把整首歌词拆回段落内容与结构">反向导入</button>
       <h2 id="h-lyric">03 完整歌词</h2>
       <div class="lyric-actions">
         <button type="button" class="btn primary" id="btnCopy">复制歌词</button>
@@ -156,6 +155,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=84"></script>
+<script src="js/lyric-section-merger.js?v=85"></script>
 </body>
 </html>

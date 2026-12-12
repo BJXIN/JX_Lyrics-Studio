@@ -1047,7 +1047,7 @@
         if(seen[s.type]) return;
         seen[s.type] = true;
       }
-      var item = { uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null };
+      var item = { uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed };
       if(s.type === 'intro') intro = item;
       else if(s.type === 'outro') outro = item;
       else rest.push(item);
@@ -1090,10 +1090,12 @@
       var t = TYPE_MAP[s.type];
       var li = document.createElement('li');
       li.className = 'st-item';
+      /* fixed：导入出来的段，结构锁死；manual：手动追加的桥 */
       var pinned = (s.type === 'intro' || s.type === 'outro');
-      var lockedBridge = (s.type === 'bridge' && s.manual);
+      var locked = !s.manual || !!s.fixed;
+      var lockedBridge = (s.type === 'bridge' && s.manual && !s.fixed);
       li.setAttribute('data-uid', s.uid);
-      li.setAttribute('draggable', (s.manual && !lockedBridge) ? 'true' : 'false');
+      li.setAttribute('draggable', (!locked && !lockedBridge) ? 'true' : 'false');
       li.style.setProperty('--tag', t.tag);
       if(pinned) li.classList.add('is-pinned');
 
@@ -1113,12 +1115,12 @@
       var acts = document.createElement('span');
       acts.className = 'st-actions';
 
-      if(!s.manual){
-        /* 预设结构内的段落：位置与去留都固定 */
+      if(locked){
+        /* 预设 / 导入出来的段落：位置与去留都固定 */
         var lock = document.createElement('span');
         lock.className = 'st-lock';
-        lock.title = '预设结构固定';
-        lock.setAttribute('aria-label', '预设结构固定');
+        lock.title = s.fixed ? '导入生成的结构固定' : '预设结构固定';
+        lock.setAttribute('aria-label', lock.title);
         lock.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
         acts.appendChild(lock);
       } else if(lockedBridge){
@@ -1199,7 +1201,7 @@
     var act = btn.getAttribute('data-act');
     var item = state.sections[idx];
 
-    if(!item.manual) return;   /* 预设结构固定，不响应移序与删除 */
+    if(!item.manual || item.fixed) return;   /* 预设 / 导入的结构固定，不响应移序与删除 */
     if(item.type === 'bridge' && act !== 'del'){ toast('追加的 [Bridge] 位置固定，只能点 ✕ 撤掉'); return; }
 
     if(act === 'up'){
@@ -1259,7 +1261,7 @@
     if(!li) return;
     if(li.getAttribute('data-uid') === dragUid) return;
     var moving = state.sections.filter(function(s){ return s.uid === dragUid; })[0];
-    if(!moving || !moving.manual) return;
+    if(!moving || !moving.manual || moving.fixed) return;
     var r = li.getBoundingClientRect();
     var after = (e.clientY - r.top) > r.height / 2;
     /* 前奏之前、尾奏之后都不可以落点 */
@@ -1488,17 +1490,21 @@
   });
 
   document.getElementById('btnReset').addEventListener('click', function(){
-    if(!confirm('将清空所有段落文字（段落结构保留），确定继续？')) return;
+    if(!confirm('将清空所有段落文字，以及作品名称和作者名（段落结构保留），确定继续？')) return;
     var altTexts = ensureAlt(), altTexts3 = ensureAlt3();
     TYPES.forEach(function(t){
       state.texts[t.id] = '';
       altTexts[t.id] = '';
       altTexts3[t.id] = '';
     });
+    /* 作品名、作者名一起清掉，输入框同步变空 */
+    state.workName = '';
+    state.authorName = '';
     elContent.innerHTML = '';
     buildCards();
+    syncMetaInputs();
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();
-    toast('已清空内容，段落结构保留');
+    toast('已清空内容、作品名与作者名，段落结构保留');
   });
 
   optCn.addEventListener('change', function(){
@@ -1712,17 +1718,17 @@
     var items = res.items.slice(0, MAX_SECTIONS);
     if(!items.length){ toast('没认出段落标签，请按 [Verse]、[Chorus] 这样写'); return false; }
 
-    /* 建结构：前奏 / 间奏 / 尾奏保持锁定；普通段落可移序可删；桥按它后面跟的段落定位 */
+    /* 建结构：整份结构都由导入生成，全部打上 fixed＝不可拖动、不可删；
+       桥另外记下它后面跟的段落，用来算版本（v1 / v2 / v3） */
     var list = items.map(function(it, i){
       var s = mkSection(it.type);
+      s.fixed = true;
       if(it.type === 'bridge'){
         var next = '';
         for(var j = i + 1; j < items.length; j++){
           if(items[j].type !== 'bridge'){ next = items[j].type; break; }
         }
         s.manual = next === 'verse' ? 'beforeVerse' : next === 'prechorus' ? 'beforePC' : 'beforeChorus';
-      } else if(it.type !== 'intro' && it.type !== 'interlude' && it.type !== 'outro'){
-        s.manual = true;
       }
       return s;
     });
@@ -1795,7 +1801,6 @@
     if(elImportText){ elImportText.value = ''; setTimeout(function(){ elImportText.focus(); }, 20); }
   }
   function closeImport(){ if(elModal) elModal.hidden = true; }
-  on(document.getElementById('btnImport'), 'click', openImport);
   on(elBtnImportInline, 'click', openImport);
   on(document.getElementById('importCancel'), 'click', closeImport);
   on(document.getElementById('importGo'), 'click', function(){
