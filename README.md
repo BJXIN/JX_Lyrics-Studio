@@ -72,6 +72,8 @@ v1 清空   v2 清空   v3 清空
 | bridge | `[Bridge]` | 桥/特殊段落 | ✅ | ✅ | ✅ |
 | outro | `[Outro]` | 尾奏/结尾 | ✅ | ❌ | ❌ |
 
+表里的「可开第二/第三段」就是 `TYPES[i].cap`（1 / 2 / 3），代码里由 `canDual()`、`canThird()` 读它判断，两处不再各维护一张类型表。
+
 ### 3.3 第二段 / 第三段的开关规则
 
 - v3 复选框**只在勾上 v2 之后出现**，v2 一关就隐藏。
@@ -169,14 +171,14 @@ v1 清空   v2 清空   v3 清空
 
 ---
 
-## 5.2 撤销 / 重做
+### 5.2 撤销 / 重做
 
 - 顶栏不放按钮，只用快捷键 `Ctrl+Z` / `Ctrl+Shift+Z`（或 `Ctrl+Y`）；弹窗打开时不接管快捷键，交给输入框自己。
 - 一步 = 一次结构变化，或一段连续输入（停手 420ms 后落一笔）；文字、v2/v3 开关、预设、整段结构都在快照里，「跳过空段落」「段落中文名」这类视图开关不参与。
 - 换预设、导入歌词、加桥、单/双 Pre-Verse、删段、清空全部、清空作品名作者名都算一步，都能撤销；换预设与导入会在动手前先把原状态落一笔，所以撤销能准确退回原来的结构（导入结构的「整份锁死」也跟着快照走）。
 - 最多保留 60 步；撤销后继续编辑会丢掉后面的重做分支。历史只在本次打开期间有效，刷新后从当前草稿重新开始。
 
-### 导出规则
+### 5.3 导出规则
 
 03 面板左侧的 `!` 气泡即「导出规则」清单，按开关顺序列四条：
 
@@ -211,7 +213,7 @@ state = {
 ```
 
 - 存储键：`lyric-section-merger:v4`；旧版本键 `v1/v2/v3` 会被读取并只迁移已填写的歌词文字，结构换成默认「经典」预设。
-- 落盘内容：文字、各开关、`presetKey`、`authorName`/`workName` 与 `sections`（`uid` / `type` / `manual` / `fixed` / `slot`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥、作者信息都原样恢复；没有任何存档时用「经典」。撤销历史不落盘，刷新即清空。
+- 落盘内容：文字、各开关、`presetKey`、`authorName`/`workName` 与 `sections`（`uid` / `type` / `manual` / `fixed` / `slot`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥、作者信息都原样恢复；没有任何存档时用「经典」。
 - 导入出来的结构记在「导入」下（`presetKey = 'import'`），不会被硬套成「经典」，也不限制追加桥的落点；预设按钮只有经典 / 完全，此时两个都不高亮。旧存档里的 `blank` 会读成 `import`。
 - `manual` 标记用来区分「预设段」与「手动追加的 Bridge」；`fixed` 标记「由导入生成」的段——能不能拖、要不要显示锁、给不给 ✕，都靠这两个字段判断。
 - 关闭 / 刷新提醒：`beforeunload` 里判断「有内容且本次还没复制或下载过」才拦一次；只要导出过就不再打扰，之后又改了内容会重新生效。自定义文案 `请确认歌词已保存/复制` 只在部分浏览器可见，Chrome / Edge 显示的是浏览器自带提示。
@@ -227,8 +229,8 @@ state = {
 
 | 区块 | 主要内容 |
 | --- | --- |
-| 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位）、`PRESETS`（经典 10 段 / 完全 13 段 / 导入 0 段）、`DUAL_TYPES`、`THIRD_TYPES`、`STORE_KEY`、`MAX_SECTIONS` |
-| 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()`、`isObject()`、`mergeStrings()`、`mergeFlags()` |
+| 类型与常量 | `TYPES`（8 类段落定义：标签/中文名/配色/占位/版本容量 `cap`）、`PRESETS`（经典 10 段 / 完全 13 段 / 导入 0 段）、`canDual()/canThird()`（由 `cap` 推出，不再另存类型表）、`STORE_KEY`、`MAX_SECTIONS` |
+| 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()`、`serializeSections()/deserializeSections()/sectionFromRaw()`（结构段字段只在 `sectionFromRaw` 与 `serializeSections` 各写一遍，存档、快照、还原共用）、`isObject()`、`mergeStrings()`、`mergeFlags()` |
 | 取值工具 | `textOf / altOf / alt3Of`、`ensureAlt / ensureAlt3`、`trimmedStr`、`countLines`、`isDualOn / isThirdOn`、`nthOf(idx,type)`、`textAtSection(idx)`（核心：某段最终显示什么） |
 | 版本判定 | `bridgeThirdReady()`、`bridgeVersionOf(kind)`、`secondSlotReady()`、`thirdSlotReady()` |
 | 01 渲染 | `buildCards()`、`fillCardBody()`、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |

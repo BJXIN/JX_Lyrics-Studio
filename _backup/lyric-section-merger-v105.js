@@ -21,15 +21,16 @@
   'use strict';
 
   /* ===== 1 段落类型定义 ===== */
+  /* cap：这个类型能开几版（1＝只有 v1，2＝可开 v2，3＝可开 v3） */
   var TYPES = [
-    {id:'intro',     label:'Intro',      cn:'前奏', tag:'#7a8794', ink:'#666c73', noInput:true, emptyTip:'（前奏，无需填写）'},
-    {id:'preverse',  label:'Pre-Verse',  cn:'预主歌',    tag:'#8ba0b0', ink:'#5b6f7d', ph:'进入主歌之前的铺垫'},
-    {id:'verse',     label:'Verse',      cn:'主歌',      tag:'#9ab6cb', ink:'#4d6a82', ph:'叙事与铺陈，交代场景与情绪'},
-    {id:'prechorus', label:'Pre-Chorus', cn:'预副歌',    tag:'#cf9870', ink:'#9a5a2e', ph:'把情绪往上顶的过渡句'},
-    {id:'chorus',    label:'Chorus',     cn:'副歌',      tag:'#e0a63f', ink:'#a3741a', ph:'记忆点、核心情绪与重复句'},
-    {id:'interlude', label:'Interlude',  cn:'间奏',      tag:'#a3aab1', ink:'#586066', noInput:true, emptyTip:'（间奏，无需填写）'},
-    {id:'bridge',    label:'Bridge',     cn:'桥/特殊段落', tag:'#88b39b', ink:'#3f6d55', ph:'视角、节奏或情绪的转折'},
-    {id:'outro',     label:'Outro',      cn:'尾奏/结尾', tag:'#7a8794', ink:'#666c73', ph:'收束、回响或余韵'}
+    {id:'intro',     label:'Intro',      cn:'前奏', tag:'#7a8794', ink:'#666c73', cap:1, noInput:true, emptyTip:'（前奏，无需填写）'},
+    {id:'preverse',  label:'Pre-Verse',  cn:'预主歌',    tag:'#8ba0b0', ink:'#5b6f7d', cap:2, ph:'进入主歌之前的铺垫'},
+    {id:'verse',     label:'Verse',      cn:'主歌',      tag:'#9ab6cb', ink:'#4d6a82', cap:3, ph:'叙事与铺陈，交代场景与情绪'},
+    {id:'prechorus', label:'Pre-Chorus', cn:'预副歌',    tag:'#cf9870', ink:'#9a5a2e', cap:3, ph:'把情绪往上顶的过渡句'},
+    {id:'chorus',    label:'Chorus',     cn:'副歌',      tag:'#e0a63f', ink:'#a3741a', cap:3, ph:'记忆点、核心情绪与重复句'},
+    {id:'interlude', label:'Interlude',  cn:'间奏',      tag:'#a3aab1', ink:'#586066', cap:1, noInput:true, emptyTip:'（间奏，无需填写）'},
+    {id:'bridge',    label:'Bridge',     cn:'桥/特殊段落', tag:'#88b39b', ink:'#3f6d55', cap:3, ph:'视角、节奏或情绪的转折'},
+    {id:'outro',     label:'Outro',      cn:'尾奏/结尾', tag:'#7a8794', ink:'#666c73', cap:1, ph:'收束、回响或余韵'}
   ];
   var TYPE_MAP = {};
   TYPES.forEach(function(t){ TYPE_MAP[t.id] = t; });
@@ -47,9 +48,9 @@
     classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro'],
     import:  []
   };
-  /* 版本容量：DUAL＝能开第二版，THIRD＝能开第三版；没列到的一律只有 v1 */
-  var DUAL_TYPES = { preverse: true, verse: true, prechorus: true, chorus: true, bridge: true };
-  var THIRD_TYPES = { verse: true, prechorus: true, chorus: true, bridge: true };
+  /* 版本容量统一从 TYPES.cap 读，不再各存一张表 */
+  function canDual(type){ var t = TYPE_MAP[type]; return !!t && t.cap >= 2; }
+  function canThird(type){ var t = TYPE_MAP[type]; return !!t && t.cap >= 3; }
 
   /* ===== 2 DOM ===== */
   var elContent = document.getElementById('contentList');
@@ -91,6 +92,24 @@
   function mkSection(type){
     uidSeq = (uidSeq + 1) % 9999;
     return { uid: 'u' + Date.now().toString(36) + uidSeq, type: type };
+  }
+  /* 结构段的字段清单只写这一处：存档、撤销快照、读档、撤销还原都走下面三个函数。
+     manual / fixed / slot 各自都曾漏改过一处，收拢后加字段只需改这里 */
+  function serializeSections(){
+    return state.sections.map(function(s){
+      return { uid: s.uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed, slot: s.slot || 0 };
+    });
+  }
+  function sectionFromRaw(s){
+    var item = mkSection(s.type);
+    if(s.uid) item.uid = s.uid;
+    if(s.manual) item.manual = s.manual;
+    if(s.fixed) item.fixed = true;
+    if(s.slot) item.slot = s.slot;
+    return item;
+  }
+  function deserializeSections(list){
+    return (Array.isArray(list) ? list : []).map(sectionFromRaw);
   }
   function defaultState(){
     var texts = {};
@@ -162,7 +181,7 @@
       /* 结构也恢复：上次选的预设、单/双 Pre-Verse、追加的桥都原样回来；
          [].length 为 0 也照存（导入生成的空结构），只有从来没存过才用默认的「经典」 */
       if(Array.isArray(saved.sections)){
-        st.sections = normalizeSections(saved.sections.slice(0, MAX_SECTIONS));
+        st.sections = normalizeSections(deserializeSections(saved.sections.slice(0, MAX_SECTIONS)));
       }
       /* 旧存档里的 blank 就是现在的导入结构 */
       var savedKey = saved.presetKey === 'blank' ? 'import' : saved.presetKey;
@@ -216,9 +235,7 @@
         authorName: state.authorName,
         workName: state.workName,
         presetKey: state.presetKey,
-        sections: state.sections.map(function(s){
-          return { uid: s.uid, type: s.type, manual: s.manual || null, slot: s.slot || 0 };
-        })
+        sections: serializeSections()
       };
       try { localStorage.setItem(STORE_KEY, JSON.stringify(dump)); } catch(e){ ok = false; }
       if(elSave) elSave.textContent = ok ? '草稿已保存' : '本地存储不可用';
@@ -295,7 +312,7 @@
     var type = s.type;
     /* 前奏、间奏只占位，不参与文字输出（含旧草稿里残留的内容） */
     if(TYPE_MAP[type].noInput) return '';
-    if(!DUAL_TYPES[type]) return trimmedOf(type);
+    if(!canDual(type)) return trimmedOf(type);
     /* 第二/三段只有勾选开启时才参与输出；关闭只影响显示，输入内容仍保留在 state 里 */
     var dualOn = isDualOn(type);
     var thirdOn = isThirdOn(type);
@@ -314,7 +331,7 @@
     if(slot === 2) return (dualOn && trimmedAlt(type)) || trimmedOf(type);
     if(slot) return trimmedOf(type);
     if(nth === 2 && dualOn && trimmedAlt(type)) return trimmedAlt(type);
-    if(nth >= 3 && THIRD_TYPES[type]){
+    if(nth >= 3 && canThird(type)){
       if(thirdOn && trimmedAlt3(type)) return trimmedAlt3(type);
       if(dualOn && trimmedAlt(type)) return trimmedAlt(type);
     }
@@ -354,14 +371,14 @@
       cn.textContent = t.cn;
 
       var seq1 = null;
-      if(DUAL_TYPES[t.id]){
+      if(canDual(t.id)){
         seq1 = document.createElement('span');
         seq1.className = 'sec-seq';
         seq1.textContent = 'v1';
       }
 
       var dual = null;
-      if(DUAL_TYPES[t.id]){
+      if(canDual(t.id)){
         dual = document.createElement('label');
         dual.className = 'dual-switch';
         dual.title = t.id === 'bridge'
@@ -378,7 +395,7 @@
       }
 
       var third = null;
-      if(THIRD_TYPES[t.id]){
+      if(canThird(t.id)){
         third = document.createElement('label');
         third.className = 'dual-switch';
         third.title = t.id === 'bridge'
@@ -416,8 +433,8 @@
     elContent.appendChild(frag);
     /* 卡片插入 DOM 之后再绘一遍着色层（建卡时还在 fragment 里，查不到） */
     TYPES.forEach(function(t){
-      if(DUAL_TYPES[t.id]) paintAlt(t.id);
-      if(THIRD_TYPES[t.id]) paintAlt3(t.id);
+      if(canDual(t.id)) paintAlt(t.id);
+      if(canThird(t.id)) paintAlt3(t.id);
     });
   }
 
@@ -436,8 +453,8 @@
 
   function fillCardBody(body, t){
     body.innerHTML = '';
-    var dual = !!(DUAL_TYPES[t.id] && isDualOn(t.id));
-    var triple = !!(dual && THIRD_TYPES[t.id] && isThirdOn(t.id));
+    var dual = !!(canDual(t.id) && isDualOn(t.id));
+    var triple = !!(dual && canThird(t.id) && isThirdOn(t.id));
     body.classList.toggle('is-dual', dual);
     body.classList.toggle('is-triple', triple);
 
@@ -697,8 +714,8 @@
     if(type){
       state.texts[type] = ta.value;
       TYPES.forEach(function(x){
-        if(DUAL_TYPES[x.id]) paintAlt(x.id);
-        if(THIRD_TYPES[x.id]) paintAlt3(x.id);
+        if(canDual(x.id)) paintAlt(x.id);
+        if(canThird(x.id)) paintAlt3(x.id);
       });
       updateMeta();
       renderLyric();
@@ -1056,7 +1073,7 @@
         if(seen[s.type]) return;
         seen[s.type] = true;
       }
-      var item = { uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed, slot: s.slot || 0 };
+      var item = sectionFromRaw(s);
       if(s.type === 'intro') intro = item;
       else if(s.type === 'outro') outro = item;
       else rest.push(item);
@@ -1082,7 +1099,7 @@
     if(s.slot) return 'v' + s.slot;
     var nth = nthOf(idx, type);
     if(nth <= 1) return 'v1';
-    if(nth >= 3 && THIRD_TYPES[type]){
+    if(nth >= 3 && canThird(type)){
       return thirdOn ? 'v3' : 'v2';
     }
     return 'v2';
@@ -1093,7 +1110,7 @@
     state.sections = normalizeSections(state.sections);
     syncPresetButtons();
     elList.innerHTML = '';
-    elEmpty.style.display = state.sections.length ? 'none' : 'block';
+    elEmpty.hidden = state.sections.length > 0;
     syncPins();
 
     state.sections.forEach(function(s, i){
@@ -1589,9 +1606,7 @@
       presetKey: state.presetKey,
       authorName: state.authorName,
       workName: state.workName,
-      sections: state.sections.map(function(s){
-        return { uid: s.uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed, slot: s.slot || 0 };
-      })
+      sections: serializeSections()
     });
   }
 
@@ -1631,14 +1646,7 @@
     state.authorName = d.authorName || '';
     state.workName = d.workName || '';
     syncMetaInputs();
-    state.sections = d.sections.map(function(s){
-      var item = mkSection(s.type);
-      item.uid = s.uid;
-      if(s.manual) item.manual = s.manual;
-      if(s.fixed) item.fixed = true;
-      if(s.slot) item.slot = s.slot;
-      return item;
-    });
+    state.sections = deserializeSections(d.sections);
     elContent.innerHTML = '';
     buildCards();
     renderStructure(); renderLyric(); updateMeta();
@@ -1771,7 +1779,7 @@
     /* 分版本：同一类的多次出现先按内容去重——
        内容和已有某一版一模一样就复用那一版（不占新版本），
        内容不一样才依次占 v1 / v2 / v3 */
-    var capOf = function(type){ return THIRD_TYPES[type] ? 3 : (DUAL_TYPES[type] ? 2 : 1); };
+    var capOf = function(type){ var t = TYPE_MAP[type]; return t ? t.cap : 1; };
     var used = {}, slots = [], overflow = 0;
     list.forEach(function(s, i){
       var type = s.type;
@@ -1808,11 +1816,11 @@
 
     /* 开关：用到第二 / 第三版才打开；桥只有一段时就回到第一版 */
     Object.keys(seen).forEach(function(type){
-      if(!DUAL_TYPES[type] || type === 'bridge') return;
+      if(!canDual(type) || type === 'bridge') return;
       var maxSlot = 0;
       list.forEach(function(s){ if(s.type === type) maxSlot = Math.max(maxSlot, s.slot || 0); });
       if(maxSlot >= 2) state.dualOn[type] = true;
-      if(maxSlot >= 3 && THIRD_TYPES[type]) state.thirdOn[type] = true;
+      if(maxSlot >= 3 && canThird(type)) state.thirdOn[type] = true;
     });
     if(seen.bridge) state.dualOn.bridge = seen.bridge >= 2;
 
