@@ -212,7 +212,7 @@
         workName: state.workName,
         presetKey: state.presetKey,
         sections: state.sections.map(function(s){
-          return { uid: s.uid, type: s.type, manual: s.manual || null };
+          return { uid: s.uid, type: s.type, manual: s.manual || null, slot: s.slot || 0 };
         })
       };
       try { localStorage.setItem(STORE_KEY, JSON.stringify(dump)); } catch(e){ ok = false; }
@@ -304,6 +304,11 @@
       return trimmedAlt(type) || trimmedOf(type);
     }
     var nth = nthOf(idx, type);
+    /* 段上标了 slot 就按 slot 取字（导入时会按内容去重指定），否则按第几次出现算 */
+    var slot = s.slot || 0;
+    if(slot >= 3) return (thirdOn && trimmedAlt3(type)) || (dualOn && trimmedAlt(type)) || trimmedOf(type);
+    if(slot === 2) return (dualOn && trimmedAlt(type)) || trimmedOf(type);
+    if(slot) return trimmedOf(type);
     if(nth === 2 && dualOn && trimmedAlt(type)) return trimmedAlt(type);
     if(nth >= 3 && THIRD_TYPES[type]){
       if(thirdOn && trimmedAlt3(type)) return trimmedAlt3(type);
@@ -1049,7 +1054,7 @@
         if(seen[s.type]) return;
         seen[s.type] = true;
       }
-      var item = { uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed };
+      var item = { uid: s.uid || mkSection(s.type).uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed, slot: s.slot || 0 };
       if(s.type === 'intro') intro = item;
       else if(s.type === 'outro') outro = item;
       else rest.push(item);
@@ -1072,6 +1077,7 @@
       return 'v' + bridgeVersionOf(s.manual);
     }
     if(!dualOn) return 'v1';
+    if(s.slot) return 'v' + s.slot;
     var nth = nthOf(idx, type);
     if(nth <= 1) return 'v1';
     if(nth >= 3 && THIRD_TYPES[type]){
@@ -1582,7 +1588,7 @@
       authorName: state.authorName,
       workName: state.workName,
       sections: state.sections.map(function(s){
-        return { uid: s.uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed };
+        return { uid: s.uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed, slot: s.slot || 0 };
       })
     });
   }
@@ -1628,6 +1634,7 @@
       item.uid = s.uid;
       if(s.manual) item.manual = s.manual;
       if(s.fixed) item.fixed = true;
+      if(s.slot) item.slot = s.slot;
       return item;
     });
     elContent.innerHTML = '';
@@ -1759,8 +1766,12 @@
     var kinds = {};
     list.forEach(function(s){ if(s.type === 'bridge' && s.manual) kinds[s.manual] = true; });
 
-    var nth = {}, slots = [], overflow = 0;
-    list.forEach(function(s){
+    /* 分版本：同一类的多次出现先按内容去重——
+       内容和已有某一版一模一样就复用那一版（不占新版本），
+       内容不一样才依次占 v1 / v2 / v3 */
+    var capOf = function(type){ return THIRD_TYPES[type] ? 3 : (DUAL_TYPES[type] ? 2 : 1); };
+    var used = {}, slots = [], overflow = 0;
+    list.forEach(function(s, i){
       var type = s.type;
       if(TYPE_MAP[type].noInput){ slots.push(0); return; }
       if(type === 'bridge'){
@@ -1768,33 +1779,40 @@
         slots.push(s.manual && s.manual === 'beforePC' && kinds.beforeVerse ? 3 : 2);
         return;
       }
-      nth[type] = (nth[type] || 0) + 1;
-      var cap = THIRD_TYPES[type] ? 3 : (DUAL_TYPES[type] ? 2 : 1);
-      if(nth[type] > cap){ overflow++; slots.push(0); return; }
-      slots.push(nth[type]);
-    });
-
-    /* 写文字：第 1 次进 v1，第 2 次进 v2，第 3 次进 v3；导入里没出现的类型保持原样 */
-    var alt = ensureAlt(), alt3 = ensureAlt3();
-    items.forEach(function(it, i){
-      var which = slots[i];
-      if(!which) return;
-      var body = trimmedStr((it.body || []).join('\n'));
-      if(which === 1) state.texts[it.type] = body;
-      else if(which === 2) alt[it.type] = body;
-      else alt3[it.type] = body;
-    });
-
-    /* 用到的类型按出现次数打开 v2 / v3；桥只有一段时就回到第一版 */
-    Object.keys(seen).forEach(function(type){
-      if(!DUAL_TYPES[type]) return;
-      if(type === 'bridge'){
-        state.dualOn.bridge = seen.bridge >= 2;
-        return;
+      var body = trimmedStr(((items[i] && items[i].body) || []).join('\n'));
+      if(!body){ slots.push(0); return; }
+      var pool = used[type] || (used[type] = []);
+      var hit = -1;
+      for(var k = 0; k < pool.length; k++){
+        if(pool[k] === body){ hit = k; break; }
       }
-      if(seen[type] >= 2) state.dualOn[type] = true;
-      if(THIRD_TYPES[type] && seen[type] >= 3) state.thirdOn[type] = true;
+      if(hit >= 0){ slots.push(hit + 1); return; }
+      if(pool.length >= capOf(type)){ overflow++; slots.push(0); return; }
+      pool.push(body);
+      slots.push(pool.length);
     });
+
+    /* 写文字：同一版只写一次（内容重复的就是同一版）；导入里没出现的类型保持原样 */
+    var alt = ensureAlt(), alt3 = ensureAlt3();
+    list.forEach(function(s, i){
+      var which = slots[i];
+      s.slot = which || 0;
+      if(!which) return;
+      var body = trimmedStr(((items[i] && items[i].body) || []).join('\n'));
+      if(which === 1) state.texts[s.type] = body;
+      else if(which === 2) alt[s.type] = body;
+      else alt3[s.type] = body;
+    });
+
+    /* 开关：用到第二 / 第三版才打开；桥只有一段时就回到第一版 */
+    Object.keys(seen).forEach(function(type){
+      if(!DUAL_TYPES[type] || type === 'bridge') return;
+      var maxSlot = 0;
+      list.forEach(function(s){ if(s.type === type) maxSlot = Math.max(maxSlot, s.slot || 0); });
+      if(maxSlot >= 2) state.dualOn[type] = true;
+      if(maxSlot >= 3 && THIRD_TYPES[type]) state.thirdOn[type] = true;
+    });
+    if(seen.bridge) state.dualOn.bridge = seen.bridge >= 2;
 
     state.sections = normalizeSections(list);
     /* 导入出来的结构都是可自由拖删的自定义段，不属于经典 / 完全，
