@@ -55,7 +55,6 @@
   var elBridgeAddPC = document.getElementById('bridgeAddPC');
   var elBridgeChorusNth = document.getElementById('bridgeChorusNth');
   var elBridgeAddChorus = document.getElementById('bridgeAddChorus');
-  var elBridgeTip = document.getElementById('bridgeTip');
   var elBridgeTools = document.getElementById('bridgeTools');
   var elPvTools = document.getElementById('pvTools');
   var elPvTipI = document.getElementById('pvTipI');
@@ -825,11 +824,8 @@
     beforePC:     { type: 'prechorus', label: 'Pre-Chorus' },
     beforeChorus: { type: 'chorus',    label: 'Chorus' }
   };
-  /* 每套预设开放哪些落点，其余选项不出现 */
-  var PRESET_BRIDGE_ROWS = {
-    classic: ['beforeChorus'],
-    full:    ['beforeVerse', 'beforePC', 'beforeChorus']
-  };
+  /* 三套预设（经典 / 完全 / 空白）的 02 栏完全一样，桥的落点以「完全」为准：
+     三个落点全部开放，结构里没有对应段落的那一行置灰 */
   /* 一组段落匹配哪套预设（忽略手动加的段），匹配不上返回 null */
   function detectPresetKeyOf(list){
     var seq = (list || []).filter(function(s){ return !s.manual; }).map(function(s){ return s.type; });
@@ -878,7 +874,8 @@
     return put > 1;
   }
   function setPreverseMode(single){
-    if(!hasPresetSegments()){ toast('先选择一套预设结构，再设置 [Pre-Verse]'); return; }
+    var verseCount = state.sections.filter(function(s){ return s.type === 'verse'; }).length;
+    if(!verseCount){ toast('结构里还没有 [Verse]，先搭出主歌段再设置 [Pre-Verse]'); return; }
     var had = presetPreverseCount();
     if(single && had === 1){ toast('现在已经是单 [Pre-Verse]'); return; }
     if(!single && had >= 2){ toast('现在已经是双 [Pre-Verse]'); return; }
@@ -887,20 +884,22 @@
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();
     toast(dual ? '已设为双 [Pre-Verse]' : '已设为单 [Pre-Verse]');
   }
+  /* [Pre-Verse] 卡三套预设都常驻；结构里没有 [Verse] 时两个按钮置灰 */
   function syncPvChecks(){
     if(!elPvTools) return;
-    var hasPreset = hasPresetSegments();
-    elPvTools.hidden = !hasPreset;
-    if(!hasPreset) return;
-
+    elPvTools.hidden = false;
+    var canSet = state.sections.some(function(s){ return s.type === 'verse'; });
+    elPvTools.classList.toggle('is-off', !canSet);
     var n = presetPreverseCount();
     if(elPvSingle){
-      elPvSingle.classList.toggle('is-on', n === 1);
-      elPvSingle.setAttribute('aria-pressed', n === 1 ? 'true' : 'false');
+      elPvSingle.disabled = !canSet;
+      elPvSingle.classList.toggle('is-on', canSet && n === 1);
+      elPvSingle.setAttribute('aria-pressed', canSet && n === 1 ? 'true' : 'false');
     }
     if(elPvDual){
-      elPvDual.classList.toggle('is-on', n >= 2);
-      elPvDual.setAttribute('aria-pressed', n >= 2 ? 'true' : 'false');
+      elPvDual.disabled = !canSet;
+      elPvDual.classList.toggle('is-on', canSet && n >= 2);
+      elPvDual.setAttribute('aria-pressed', canSet && n >= 2 ? 'true' : 'false');
     }
     if(elPvTipI){
       elPvTipI.setAttribute('data-tip', '默认单 [Pre-Verse]；选单将保留第一段 [Verse] 前的 [Pre-Verse]；选双则同时保留两段 [Verse] 前的 [Pre-Verse]。');
@@ -982,8 +981,6 @@
   }
   function syncBridgeChecks(){
     var ready = state.sections.length > 0;
-    var allow = PRESET_BRIDGE_ROWS[currentPresetKey()] || null;
-    var anyOpt = false;
     [
       ['beforeVerse', elBridgeVerseNth, elBridgeAddVerse],
       ['beforePC', elBridgePCNth, elBridgeAddPC],
@@ -991,12 +988,9 @@
     ].forEach(function(row){
       var kind = row[0], nthEl = row[1], addBtn = row[2];
       var count = bridgeTargets(kind).length;
-      /* 没选预设、结构里没这类段落、或这套预设不开放这个落点，就不出现这个选项 */
-      var open = count > 0 && (!allow || allow.indexOf(kind) >= 0);
-      var rowEl = document.querySelector('[data-brow="' + kind + '"]');
-      if(rowEl) rowEl.hidden = !open;
-      if(open) anyOpt = true;
-      var off = !ready || !open;
+      /* 三套预设都显示全部三个落点；结构里没有这类段落（或结构为空）的行置灰不可填 */
+      var open = ready && count > 0;
+      var off = !open;
       if(addBtn) addBtn.disabled = off;
       if(nthEl){
         nthEl.disabled = off;
@@ -1012,8 +1006,7 @@
         }
       }
     });
-    if(elBridgeTools) elBridgeTools.hidden = !anyOpt;
-    if(elBridgeTip) elBridgeTip.style.display = ready ? 'none' : 'block';
+    if(elBridgeTools) elBridgeTools.hidden = false;
     if(elBridgeTools) elBridgeTools.classList.toggle('is-off', !ready);
   }
 
