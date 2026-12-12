@@ -76,6 +76,8 @@
   var elModal = document.getElementById('importModal');
   var elImportText = document.getElementById('importText');
   var elImportMsg = document.getElementById('importMsg');
+var elImportFileBtn = document.getElementById('importFileBtn');
+var elImportFile = document.getElementById('importFile');
   var elWorkName = document.getElementById('workName');
   var elAuthorName = document.getElementById('authorName');
   var elMetaFields = document.getElementById('metaFields');
@@ -1801,7 +1803,30 @@
     if(elImportText){ elImportText.value = ''; setTimeout(function(){ elImportText.focus(); }, 20); }
   }
   function closeImport(){ if(elModal) elModal.hidden = true; }
+  /* 选 .txt：优先按 UTF-8 解，出现乱码替换符再退 GB18030（老记事本存的 txt） */
+  function decodeTxt(buf){
+    var utf8 = new TextDecoder('utf-8', {fatal:false}).decode(buf);
+    if(utf8.indexOf('\uFFFD') === -1) return utf8;
+    try{ return new TextDecoder('gb18030').decode(buf); }catch(e){ return utf8; }
+  }
+  function readTxtFile(file){
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var text = decodeTxt(reader.result).replace(/\r\n?/g, '\n').trim();
+      if(!text){ if(elImportMsg) elImportMsg.textContent = '这个文件是空的'; return; }
+      if(elImportText){ elImportText.value = text; elImportText.focus(); }
+      if(elImportMsg) elImportMsg.textContent = '已读入「' + file.name + '」';
+    };
+    reader.onerror = function(){ if(elImportMsg) elImportMsg.textContent = '文件读不出来，换个 txt 再试'; };
+    reader.readAsArrayBuffer(file);
+  }
   on(elBtnImportInline, 'click', openImport);
+  on(elImportFileBtn, 'click', function(){ if(elImportFile) elImportFile.click(); });
+  on(elImportFile, 'change', function(){
+    readTxtFile(elImportFile.files && elImportFile.files[0]);
+    elImportFile.value = '';
+  });
   on(document.getElementById('importCancel'), 'click', closeImport);
   on(document.getElementById('importGo'), 'click', function(){
     var text = elImportText ? elImportText.value : '';

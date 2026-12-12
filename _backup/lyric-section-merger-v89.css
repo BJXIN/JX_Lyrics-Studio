@@ -411,6 +411,7 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   background:var(--panel);box-shadow:0 24px 64px rgba(0,0,0,.6);
 }
 .modal-card h3{margin:0;font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--ink);text-align:center}
+.modal-file{align-self:center;justify-content:center;min-width:112px}
 .modal-hint{margin:0;font:400 12px/1.75 var(--font-ui);color:var(--ink-dim);text-align:center}
 .modal-input{
   flex:1 1 auto;min-height:200px;max-height:46vh;resize:vertical;

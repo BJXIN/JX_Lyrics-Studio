@@ -159,7 +159,9 @@ v1 清空   v2 清空   v3 清空
 
 ### 5.1 导入歌词（02「导入」预设 → 01 / 02）
 
-把整首歌词粘进弹窗，按段落标签拆回 01 的各段内容与 02 的结构，用于改别人的成品或续写自己的旧稿。
+把整首歌词粘进弹窗（或点「导入 .txt」选一个 txt 直接读进来），按段落标签拆回 01 的各段内容与 02 的结构，用于改别人的成品或续写自己的旧稿。
+
+弹窗里「导入 .txt」按钮在说明文字上方：读到内容就填进输入框并在下方提示「已读入「文件名」」，UTF-8 与 GB18030（老记事本）编码都认，读空的或读失败的会给对应提示。
 
 - **认标签**：独占一行的 `[标签]` 或 `【标签】`；英文 `Intro / Pre-Verse / Verse / Pre-Chorus / Chorus / Interlude / Bridge / Outro` 与中文 `前奏 / 预主歌 / 主歌 / 预副歌 / 副歌 / 间奏 / 桥 / 尾奏` 都认，大小写与多余空格不敏感；`[Verse 1]`、`[Chorus 副歌]` 这类带后缀的也能认出来。
 - **拆结构**：按导入顺序重建，整份结构锁死（不可移序、不可删）；桥按它后面跟的段落定位（`[Verse]` 前 / `[Pre-Chorus]` 前 / `[Chorus]` 前），之后再加桥时这些落点照常可用。
@@ -235,7 +237,7 @@ state = {
 | 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`authorLine()`/`workLine()`/`metaLines()`（作者与作品名行）、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
 | 作者信息 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |
 | 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`、`syncHistoryUI()`（存 60 步快照，连续输入合并成一步） |
-| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
+| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`、`decodeTxt()/readTxtFile()`（读 .txt）（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
 | 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
 | 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 
