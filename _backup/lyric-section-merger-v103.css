@@ -435,7 +435,7 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   .st-item{flex-wrap:wrap;justify-content:center;padding:5px 6px 5px 8px}
   .st-actions{position:static;transform:none;margin:0 auto}
   .lyric-actions{margin-left:0;width:100%}
-  .lyric-actions .btn.primary,.lyric-actions .btn.ghost{flex:1 1 auto;justify-content:center}
+  .lyric-actions .btn{flex:1 1 auto;justify-content:center}
 }
 
 @media (min-width:860px){
