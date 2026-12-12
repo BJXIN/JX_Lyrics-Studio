@@ -2,23 +2,25 @@
    敬新 · 歌词操作台 —— 主脚本
    单个 IIFE，'use strict'，无依赖、无构建。
    目录
-     1  段落类型定义    TYPES / TYPE_MAP / 存储键 / 预设
+     1  段落类型定义    TYPES / TYPE_MAP / 版本容量 / 存储键 / 预设
      2  DOM            所有元素引用集中在此
-     3  状态           默认状态、读写存档、撤销快照
-     4  小工具         toast、统计、通用节点操作
+     3  状态           默认状态、读写存档
+     4  小工具         toast、统计、段落取值、通用节点操作
      5  01 段落内容卡  渲染卡片、双栏/三栏对照、拖拽排序、高度拖条
-     6  02 段落结构    预设套用与高亮、Pre-Verse 单/双、Bridge 定位追加、结构列表
-     7  03 完整歌词    选项、作品信息、稿纸渲染、导出拼接
-     8  复制 / 下载 / 重置
-     9  撤销 / 重做
-    10  导入歌词       整首歌词拆回 01 / 02
-    11  作者 / 作品名  内联输入的读写与显隐
-    12  初始化         绑定事件、恢复存档
+     6  02 段落结构    预设套用与高亮、结构列表
+     7  Bridge 定位追加
+     8  Pre-Verse 单 / 双
+     9  03 完整歌词    选项、稿纸渲染、导出拼接
+    10  复制 / 下载 / 重置
+    11  撤销 / 重做
+    12  导入歌词       整首歌词拆回 01 / 02
+    13  作者 / 作品名  内联输入的读写与显隐
+    14  初始化         绑定事件、恢复存档
    ========================================================================== */
 (function(){
   'use strict';
 
-  /* ===== 段落类型定义 ===== */
+  /* ===== 1 段落类型定义 ===== */
   var TYPES = [
     {id:'intro',     label:'Intro',      cn:'前奏', tag:'#7a8794', ink:'#666c73', noInput:true, emptyTip:'（前奏，无需填写）'},
     {id:'preverse',  label:'Pre-Verse',  cn:'预主歌',    tag:'#8ba0b0', ink:'#5b6f7d', ph:'进入主歌之前的铺垫'},
@@ -45,8 +47,11 @@
     classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro'],
     import:  []
   };
+  /* 版本容量：DUAL＝能开第二版，THIRD＝能开第三版；没列到的一律只有 v1 */
+  var DUAL_TYPES = { preverse: true, verse: true, prechorus: true, chorus: true, bridge: true };
+  var THIRD_TYPES = { verse: true, prechorus: true, chorus: true, bridge: true };
 
-  /* ===== DOM ===== */
+  /* ===== 2 DOM ===== */
   var elContent = document.getElementById('contentList');
   var elList = document.getElementById('structureList');
   var elBridgeVerseNth = document.getElementById('bridgeVerseNth');
@@ -81,7 +86,7 @@
   var elFieldWork = document.getElementById('fieldWork');
   var elFieldAuthor = document.getElementById('fieldAuthor');
 
-  /* ===== 状态 ===== */
+  /* ===== 3 状态 ===== */
   var uidSeq = 0;
   function mkSection(type){
     uidSeq = (uidSeq + 1) % 9999;
@@ -180,7 +185,7 @@
   }
   var state = loadState();
 
-  /* ===== 小工具 ===== */
+  /* ===== 4 小工具 ===== */
   var toastTimer = null;
   function toast(msg){
     elToast.textContent = msg;
@@ -218,7 +223,6 @@
       try { localStorage.setItem(STORE_KEY, JSON.stringify(dump)); } catch(e){ ok = false; }
       if(elSave) elSave.textContent = ok ? '草稿已保存' : '本地存储不可用';
     }, 380);
-    rememberSoon();
   }
 
   function pad2(n){ return n < 10 ? '0' + n : String(n); }
@@ -321,9 +325,7 @@
     return str.split('\n').filter(function(l){ return l.trim() !== ''; }).length;
   }
 
-  /* ===== 01 段落内容卡 ===== */
-  var DUAL_TYPES = { preverse: true, verse: true, prechorus: true, chorus: true, bridge: true };
-  var THIRD_TYPES = { verse: true, prechorus: true, chorus: true, bridge: true };
+  /* ===== 5 01 段落内容卡 ===== */
 
   function buildCards(){
     var frag = document.createDocumentFragment();
@@ -814,7 +816,7 @@
     }
   });
 
-  /* ===== 02 段落结构（只用预设，不显示段落标签） ===== */
+  /* ===== 6 02 段落结构（只用预设，不显示段落标签） ===== */
   function bindPresets(){
     document.querySelectorAll('button[data-preset]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -829,7 +831,7 @@
     });
   }
 
-  /* ===== Bridge 定位追加：按「第几段 [X] 前」定位，留空＝全部，多个用「、」隔开 ===== */
+  /* ===== 7 Bridge 定位追加：按「第几段 [X] 前」定位，留空＝全部，多个用「、」隔开 ===== */
   var BRIDGE_KINDS = {
     beforeVerse:  { type: 'verse',     label: 'Verse' },
     beforePC:     { type: 'prechorus', label: 'Pre-Chorus' },
@@ -865,7 +867,7 @@
     });
   }
 
-  /* ===== Pre-Verse 单 / 双 ===== */
+  /* ===== 8 Pre-Verse 单 / 双 ===== */
   function presetPreverseCount(){
     return state.sections.filter(function(s){ return s.type === 'preverse' && !s.manual; }).length;
   }
@@ -1287,7 +1289,7 @@
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();
   });
 
-  /* ===== 03 完整歌词 ===== */
+  /* ===== 9 03 完整歌词 ===== */
   /* 段落标题：带中文名时用中文（前奏段固定叫「前奏」） */
   function titleFor(t){
     return state.showCn ? '[' + t.label + ' ' + t.cn + ']' : '[' + t.label + ']';
@@ -1415,7 +1417,7 @@
     return out.join('\n\n');
   }
 
-  /* ===== 复制 / 下载 / 重置 ===== */
+  /* ===== 10 复制 / 下载 / 重置 ===== */
   /* 本次打开是否已经复制或下载过；导出过就不再拦关闭 */
   var exported = false;
   function hasAnyText(){
@@ -1573,7 +1575,7 @@
   document.addEventListener('scroll', hideTip, true);
   window.addEventListener('resize', hideTip);
 
-  /* ===== 撤销 / 重做 ===== */
+  /* ===== 11 撤销 / 重做 ===== */
   /* 每步存一份快照：文字（三段）、两个开关表、预设与整段结构；视图类开关不参与，免得撤销把显示设置也翻回去 */
   var HISTORY_MAX = 60;
   var history = [], hIdx = -1, hTimer = null, applying = false;
@@ -1665,7 +1667,7 @@
     else if(k === 'y'){ e.preventDefault(); redo(); }
   });
 
-  /* ===== 导入歌词：整首歌词拆回 01 / 02 ===== */
+  /* ===== 12 导入歌词：整首歌词拆回 01 / 02 ===== */
   /* 标签别名按优先级排：先认 pre-verse / pre-chorus，别被 verse / chorus 抢走 */
   var TAG_RULES = [
     [/pre[\s-]?verse|预主歌/, 'preverse'],
@@ -1871,7 +1873,7 @@
   });
   on(elModal, 'click', function(e){ if(e.target === elModal) closeImport(); });
 
-  /* ===== 作者 / 作品名（内联在稿纸上方） ===== */
+  /* ===== 13 作者 / 作品名（内联在稿纸上方） ===== */
   /* 输入框回填：作者名等于默认名时留空，让占位提示「默认作者为…」接管 */
   function syncMetaInputs(){
     if(elWorkName && elWorkName.value !== state.workName) elWorkName.value = state.workName || '';
@@ -1903,7 +1905,7 @@
     if(elModal && !elModal.hidden) closeImport();
   });
 
-  /* ===== 初始化 ===== */
+  /* ===== 14 初始化 ===== */
   /* 认不出预设就留空（反向导入出来的自定义结构），别硬套一套预设去限制追加桥的落点 */
   if(!state.presetKey) state.presetKey = detectPresetKey();
   /* 旧草稿里没有 [Pre-Verse] 的预设结构，统一补成默认的单 */
