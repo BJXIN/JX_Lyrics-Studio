@@ -195,6 +195,8 @@ var elImportFile = document.getElementById('importFile');
   var saveTimer = null;
   function scheduleSave(){
     if(elSave) elSave.textContent = '正在保存…';
+    /* 任何改动（打字、换预设、导入、加桥、清空…）都顺带记一步撤销 */
+    rememberSoon();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function(){
       var ok = true;
@@ -816,6 +818,7 @@ var elImportFile = document.getElementById('importFile');
       b.addEventListener('click', function(){
         var key = b.getAttribute('data-preset');
         if(!PRESETS[key]) return;
+        flushHistory();  /* 先把换预设前的状态落一笔，撤销才能退回来 */
         state.presetKey = key;
         state.sections = normalizeSections(PRESETS[key].map(mkSection));
         renderStructure(); renderLyric(); updateMeta(); scheduleSave();
@@ -1493,6 +1496,7 @@ var elImportFile = document.getElementById('importFile');
 
   document.getElementById('btnReset').addEventListener('click', function(){
     if(!confirm('将清空所有段落文字，以及作品名称和作者名（段落结构保留），确定继续？')) return;
+    flushHistory();  /* 清空前的状态先进撤销栈 */
     var altTexts = ensureAlt(), altTexts3 = ensureAlt3();
     TYPES.forEach(function(t){
       state.texts[t.id] = '';
@@ -1593,7 +1597,7 @@ var elImportFile = document.getElementById('importFile');
       authorName: state.authorName,
       workName: state.workName,
       sections: state.sections.map(function(s){
-        return { uid: s.uid, type: s.type, manual: s.manual || null };
+        return { uid: s.uid, type: s.type, manual: s.manual || null, fixed: !!s.fixed };
       })
     });
   }
@@ -1643,6 +1647,7 @@ var elImportFile = document.getElementById('importFile');
       var item = mkSection(s.type);
       item.uid = s.uid;
       if(s.manual) item.manual = s.manual;
+      if(s.fixed) item.fixed = true;
       return item;
     });
     elContent.innerHTML = '';
@@ -1741,6 +1746,7 @@ var elImportFile = document.getElementById('importFile');
     var res = splitLyrics(text);
     var items = res.items.slice(0, MAX_SECTIONS);
     if(!items.length){ toast('没认出段落标签，请按 [Verse]、[Chorus] 这样写'); return false; }
+    flushHistory();  /* 导入前的状态先进撤销栈 */
 
     /* 建结构：整份结构都由导入生成，全部打上 fixed＝不可拖动、不可删；
        桥另外记下它后面跟的段落，用来算版本（v1 / v2 / v3） */
