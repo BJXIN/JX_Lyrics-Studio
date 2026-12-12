@@ -166,7 +166,8 @@ v1 清空   v2 清空   v3 清空
 - **认标签**：独占一行的 `[标签]` 或 `【标签】`；英文 `Intro / Pre-Verse / Verse / Pre-Chorus / Chorus / Interlude / Bridge / Outro` 与中文 `前奏 / 预主歌 / 主歌 / 预副歌 / 副歌 / 间奏 / 桥 / 尾奏` 都认，大小写与多余空格不敏感；`[Verse 1]`、`[Chorus 副歌]` 这类带后缀的也能认出来。
 - **拆结构**：按导入顺序重建，整份结构锁死（不可移序、不可删）；桥按它后面跟的段落定位（`[Verse]` 前 / `[Pre-Chorus]` 前 / `[Chorus]` 前），之后再加桥时这些落点照常可用。
 - **落版本**：同类第 1 次进 v1、第 2 次进 v2、第 3 次进 v3，并按出现次数自动打开对应开关；桥只有一段时回到第一版。
-- **边界**：同类最多存 3 版（`verse` / `preverse` 只到 v2），超出部分文字不导入并在提示里说明；超过 24 段的截断；认不出的标签连同其下文字一起跳过；第一个标签之前的文字忽略。
+- **多余标签自动删**：认不出的标签（`[Hook]`、`[2x]`、`[Verse 1: 张三]` 之类）只删标签本身，下面的文字照常归到当前段；正文行里夹带的标签（行首、行中、行尾的 `[ ]` / `【 】`）一并剥掉并收掉多余空格，提示里会说明删了几个标签、几行。标签后面同一行接着写词（`[Chorus] 副歌首句`）时，这句就当新段的第一行。
+- **边界**：同类最多存 3 版（`verse` / `preverse` 只到 v2），超出部分文字不导入并在提示里说明；超过 24 段的截断；第一个标签之前的文字忽略。
 - 导入会覆盖同类型的现有内容，未出现在导入里的类型保持原样；整次导入算一步，可以撤销。
 
 ---
@@ -237,7 +238,7 @@ state = {
 | 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`authorLine()`/`workLine()`/`metaLines()`（作者与作品名行）、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
 | 作者信息 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |
 | 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`、`syncHistoryUI()`（存 60 步快照，连续输入合并成一步） |
-| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`、`decodeTxt()/readTxtFile()`（读 .txt）（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
+| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`、`decodeTxt()/readTxtFile()`（读 .txt）、`stripTags()`（剥行内标签）（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
 | 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
 | 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 

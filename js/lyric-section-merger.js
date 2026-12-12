@@ -1696,23 +1696,45 @@ var elImportFile = document.getElementById('importFile');
     }
     return '';
   }
-  /* 只认独占一行的 [标签] 或 【标签】；认不出来的标签连同它下面的文字一起跳过 */
+  /* 只认独占一行的 [标签] 或 【标签】；多出来的标签自动删掉，正文照留 */
+  var TAG_LEAD = /^\s*[\[【]([^\]】]+)[\]】]\s*(.*)$/;
+  var TAG_ANY = /[\[【][^\[\]【】]{1,32}[\]】]/g;
+  /* 正文行里夹带的标签（行首、行中、行尾）一律剥掉，顺手收掉多余空格与孤立标点 */
+  function stripTags(line){
+    return line.replace(TAG_ANY, '').replace(/\s{2,}/g, ' ').replace(/^[\s·、,，。:：;；-]+|[\s·、,，:：;；-]+$/g, '');
+  }
   function splitLyrics(text){
-    var items = [], cur = null, unknown = 0, orphan = false;
+    var items = [], cur = null, unknown = 0, orphan = false, stripped = 0;
     String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function(line){
-      var m = /^\s*[\[【]([^\]】]+)[\]】]\s*$/.exec(line);
-      if(m){
-        var type = typeOfTag(m[1]);
-        if(!type){ unknown++; cur = { skip: true }; return; }
-        cur = { type: type, body: [] };
-        items.push(cur);
+      var lead = TAG_LEAD.exec(line);
+      if(lead){
+        var type = typeOfTag(lead[1]);
+        var rest = stripTags(lead[2]);
+        if(rest !== lead[2].trim()) stripped++;
+        /* 认得出的标签开新段；标签后面同一行还写了词，就当作这段的第一行 */
+        if(type){
+          cur = { type: type, body: [] };
+          items.push(cur);
+        }else{
+          /* 认不出的标签也当多余标签删掉，只删标签本身，文字照留 */
+          unknown++;
+          if(!rest.trim()) return;
+        }
+        if(rest.trim()){
+          if(cur) cur.body.push(rest); else orphan = true;
+        }
         return;
       }
-      if(!cur){ if(line.trim()) orphan = true; return; }
-      if(cur.skip) return;
-      cur.body.push(line);
+      var clean = line;
+      if(clean.indexOf('[') !== -1 || clean.indexOf('【') !== -1){
+        clean = stripTags(clean);
+        if(clean !== line.trim()) stripped++;
+      }
+      if(!clean.trim()) return;
+      if(!cur){ orphan = true; return; }
+      cur.body.push(clean);
     });
-    return { items: items, unknown: unknown, orphan: orphan };
+    return { items: items, unknown: unknown, orphan: orphan, stripped: stripped };
   }
 
   function importLyrics(text){
@@ -1790,7 +1812,8 @@ var elImportFile = document.getElementById('importFile');
     var note = '已拆回 ' + items.length + ' 段';
     if(res.items.length > items.length) note += '（超过 ' + MAX_SECTIONS + ' 段，后面的没导入）';
     if(overflow) note += '；' + overflow + ' 段超出可存版本（同类最多 v1–v3），文字没放进去';
-    if(res.unknown) note += '；' + res.unknown + ' 个标签没认出来，已跳过';
+    if(res.unknown) note += '；' + res.unknown + ' 个多余标签已删掉';
+    if(res.stripped) note += '；' + res.stripped + ' 行里夹带的标签已清掉';
     if(res.orphan) note += '；第一个标签前的文字已忽略';
     toast(note);
     return true;
