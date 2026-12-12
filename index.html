@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=87">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=88">
 </head>
 <body>
 
@@ -58,7 +58,6 @@
       <!-- 导入模式：还没导入时只露出这一个按钮 -->
       <div class="import-entry" id="importEntry" hidden>
         <button type="button" class="btn primary" id="btnImportInline">导入歌词</button>
-        <p class="hint">导入的歌词，将按段落标签自动拆成结构，请自行标注段落</p>
       </div>
       <div class="bridge-tools" id="pvTools">
         <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" id="pvTipI">!</span>设置 <span class="st-tag st-tag-pv">[Pre-Verse]</span></span>
@@ -93,7 +92,7 @@
         </div>
       </div>
       <ol class="structure-list" id="structureList"></ol>
-      <p class="hint" id="structureEmpty">结构为空，可用「反向导入」按歌词拆，或先选一套预设</p>
+      <p class="hint" id="structureEmpty">结构为空，可用「导入」按歌词拆，或先选一套预设</p>
     </div>
   </section>
 
@@ -140,8 +139,8 @@
 <!-- ===== 反向导入弹窗 ===== -->
 <div class="modal" id="importModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importTitle">
-    <h3 id="importTitle">反向导入歌词</h3>
-    <p class="modal-hint">把整首歌词粘进来，按 [Verse]、[Chorus] 这类段落标签自动拆回 01 的各段内容与 02 的结构；同类型的现有内容会被覆盖。也认中文标签，如 [主歌]、[副歌]。</p>
+    <h3 id="importTitle">导入歌词</h3>
+    <p class="modal-hint">导入或粘贴歌词内容前，请自行标注段落。</p>
     <textarea class="modal-input" id="importText" spellcheck="false" placeholder="[Verse]
 第一段歌词……
 
@@ -155,6 +154,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=87"></script>
+<script src="js/lyric-section-merger.js?v=88"></script>
 </body>
 </html>

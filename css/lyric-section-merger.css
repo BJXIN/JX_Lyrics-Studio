@@ -249,8 +249,7 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 /* 导入模式：还没导入时只露出一个导入按钮 */
 .import-entry{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 0 24px}
 .import-entry[hidden]{display:none}
-.import-entry .btn{min-width:184px}
-.import-entry .hint{margin:0}
+.import-entry .btn{justify-content:center;text-align:center;min-width:184px}
 
 /* [Pre-Verse] 单 / 双 */
 .pv-btn{min-width:64px;justify-content:center}

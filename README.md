@@ -109,7 +109,7 @@ v1 清空   v2 清空   v3 清空
 
 - 经典、完全两套第一段 `[Verse]` 前都带一段带锁的 `[Pre-Verse]`，即默认单；经典 10 段、完全 13 段。
 - 经典没有 `[Pre-Chorus]`；完全在第二段主歌前后补了 `[Pre-Chorus]`，并多一个桥后副歌。
-- **导入**是 0 段空结构：点它只清 `02` 的段落结构，`01` 里写好的文字全部保留；还没导入时，`02` 里只露出一个「导入歌词」按钮，点了就打开反向导入弹窗。
+- **导入**是 0 段空结构：点它只清 `02` 的段落结构，`01` 里写好的文字全部保留；还没导入时，`02` 里只露出一个居中的「导入歌词」按钮，点了就打开导入弹窗（标题「导入歌词」，说明「导入或粘贴歌词内容前，请自行标注段落。」）。
 - 导入完成后，结构列表、`[Pre-Verse]`、追加 `[Bridge]` 一并回来，预设高亮停在「导入」上。
 - 导入出来的结构是**整份锁死**的：每一行都带锁，不能拖动、不能移序、不能删（`[Bridge]` 也没有 ✕），只有之后自己「追加 [Bridge]」加上去的桥可以 ✕ 撤掉。
 - 点预设会重建整段结构（未手动追加的部分全部重置）。
@@ -157,7 +157,7 @@ v1 清空   v2 清空   v3 清空
 - 「复制歌词」：优先 `navigator.clipboard`，失败回退 `execCommand('copy')`，并 toast 提示结果。
 - 「下载 .txt」：文件名 `歌词-YYYYMMDD.txt`，UTF-8 编码。
 
-### 5.1 反向导入（03 → 01 / 02）
+### 5.1 导入歌词（02「导入」预设 → 01 / 02）
 
 把整首歌词粘进弹窗，按段落标签拆回 01 的各段内容与 02 的结构，用于改别人的成品或续写自己的旧稿。
 
@@ -195,7 +195,7 @@ v1 清空   v2 清空   v3 清空
 state = {
   texts:    { intro, preverse, verse, prechorus, chorus, interlude, bridge, outro },   // 第一段
   sections: [ { uid, type, manual?, fixed? } ],                                        // 段落结构序列
-  presetKey: 'classic',                                                               // 当前预设：classic / full / import；反向导入的结构记为 import
+  presetKey: 'classic',                                                               // 当前预设：classic / full / import；导入出来的结构记为 import
   showCn:   false,                                                                    // 标题带中文名
   skipEmpty:true,                                                                     // 跳过空段落
   workOn:   true,                                                                     // 作品名称开关：关＝输入框隐藏、稿纸与导出都不带
@@ -211,7 +211,7 @@ state = {
 
 - 存储键：`lyric-section-merger:v4`；旧版本键 `v1/v2/v3` 会被读取并只迁移已填写的歌词文字，结构换成默认「经典」预设。
 - 落盘内容：文字、各开关、`presetKey`、`authorName`/`workName` 与 `sections`（`uid` / `type` / `manual` / `fixed`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥、作者信息都原样恢复；没有任何存档时用「经典」。撤销历史不落盘，刷新即清空。
-- 反向导入出来的自定义结构记在「导入」预设下（`presetKey = 'import'`），既不会被硬套成「经典」，也不会限制追加桥的落点；点「导入」按钮只是清结构，导入前后的文字都在。旧存档里的 `blank` 会读成 `import`。
+- 导入出来的结构记在「导入」预设下（`presetKey = 'import'`），既不会被硬套成「经典」，也不会限制追加桥的落点；点「导入」按钮只是清结构，导入前后的文字都在。旧存档里的 `blank` 会读成 `import`。
 - `manual` 标记用来区分「预设段」与「手动追加的 Bridge」；`fixed` 标记「由导入生成」的段——能不能拖、要不要显示锁、给不给 ✕，都靠这两个字段判断。
 - 关闭 / 刷新提醒：`beforeunload` 里判断「有内容且本次还没复制或下载过」才拦一次；只要导出过就不再打扰，之后又改了内容会重新生效。自定义文案 `请确认歌词已保存/复制` 只在部分浏览器可见，Chrome / Edge 显示的是浏览器自带提示。
 - 段落总数上限 `MAX_SECTIONS = 24`。
@@ -220,7 +220,7 @@ state = {
 
 ## 7. 代码结构（js/lyric-section-merger.js）
 
-整体是一个 IIFE（`(function(){ 'use strict'; ... })()`），文件顶部有目录注释，正文按 12 个区块自上而下排列（类型定义 → DOM → 状态 → 工具 → 01 → 02（含 Pre-Verse / Bridge 定位）→ 03 → 复制下载 → 撤销重做 → 反向导入 → 作者作品名 → 初始化），区块标题统一写成 `/* ===== 名称 ===== */`：
+整体是一个 IIFE（`(function(){ 'use strict'; ... })()`），文件顶部有目录注释，正文按 12 个区块自上而下排列（类型定义 → DOM → 状态 → 工具 → 01 → 02（含 Pre-Verse / Bridge 定位）→ 03 → 复制下载 → 撤销重做 → 导入歌词 → 作者作品名 → 初始化），区块标题统一写成 `/* ===== 名称 ===== */`：
 
 下表按职责归类函数。
 
@@ -235,7 +235,7 @@ state = {
 | 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`authorLine()`/`workLine()`/`metaLines()`（作者与作品名行）、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
 | 作者信息 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |
 | 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`、`syncHistoryUI()`（存 60 步快照，连续输入合并成一步） |
-| 反向导入 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
+| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
 | 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
 | 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 
@@ -259,8 +259,8 @@ state = {
 
 ## 9. 已知限制
 
-- 纯前端 + `localStorage`，清浏览器数据会丢草稿；没有导入/导出草稿 JSON 的入口（只有歌词的反向导入）。
-- 反向导入受「每类最多 3 版」限制：同类第 4 段起的内容不会被导入，提示里会说明跳过了几段。
+- 纯前端 + `localStorage`，清浏览器数据会丢草稿；没有导入/导出草稿 JSON 的入口（只有歌词导入）。
+- 导入受「每类最多 3 版」限制：同类第 4 段起的内容不会被导入，提示里会说明跳过了几段。
 - 撤销历史只在本次打开期间有效，刷新后从当前草稿重新开始。
 - 预览与导出共用同一套「跳过空段」规则，但预览默认全量显示（预览不隐藏空段，只在导出时跳过）。
 - 结构上限 24 段；追加 Bridge 不支持自定义落点，只有「[Verse] 前 / [Pre-Chorus] 前 / [Chorus] 前」这三个固定落点。

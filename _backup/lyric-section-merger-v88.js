@@ -1327,7 +1327,7 @@
     if(!state.sections.length){
       var hint = document.createElement('p');
       hint.className = 'sheet-hint';
-      hint.textContent = '结构还是空的——在中间栏选一套预设，或用「反向导入」按歌词拆出结构，这里就会实时生成完整歌词。';
+      hint.textContent = '结构还是空的——在中间栏选一套预设，或用「导入」按歌词拆出结构，这里就会实时生成完整歌词。';
       elSheet.appendChild(hint);
       updateStats();
       return;
