@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=101">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=102">
 </head>
 <body>
 
@@ -100,9 +100,9 @@
       </div>
     </div>
     <div class="options">
-      <span class="tip-i tip-i-sm" tabindex="0" role="note" data-tip-title="导出规则" data-tip="段落标题带中文名：补在标签后；跳过空段落：仍保留前奏、间奏、尾奏；作品名称：勾选后「稿纸与复制、导出开头」带上《作品名》；作者信息：勾选后同上，带上「词Lyrics by：作者名」，留空用默认作者BJ_Xin白敬新。">!</span>
-      <label class="opt"><input type="checkbox" id="optCn"> 段落标题带中文名</label>
+      <span class="tip-i tip-i-sm" tabindex="0" role="note" data-tip-title="导出规则" data-tip="跳过空段落：仍保留前奏、间奏、尾奏；段落中文名：标签后补上中文名；作品名称：勾选后「稿纸与复制、导出开头」带上《作品名》；作者信息：勾选后同上，带上「词Lyrics by：作者名」，留空用默认作者BJ_Xin白敬新。">!</span>
       <label class="opt"><input type="checkbox" id="optSkip"> 跳过空段落</label>
+      <label class="opt"><input type="checkbox" id="optCn"> 段落中文名</label>
       <label class="opt"><input type="checkbox" id="optWork" checked> 作品名称</label>
       <label class="opt"><input type="checkbox" id="optAuthor" checked> 作者信息</label>
     </div>
@@ -154,6 +154,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=101"></script>
+<script src="js/lyric-section-merger.js?v=102"></script>
 </body>
 </html>

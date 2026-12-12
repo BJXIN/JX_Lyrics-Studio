@@ -32,13 +32,12 @@
 | --- | --- | --- | --- |
 | 01 | 段落内容 | 左 `!` 说明、右「清空全部」 | 每个可填写段落一张卡片（`[Pre-Verse]`→`[Outro]`），填第一段，按需开第二、三段做逐字对照 |
 | 02 | 段落结构 | 左 `!` 说明 | 选「经典 / 完全」预设 → 设 `[Pre-Verse]` 单或双 → 追加 `[Bridge]` → 下方是带锁的结构序列 |
-| 03 | 完整歌词 | 右「复制歌词 / 下载 .txt」 | 按结构实时拼出成品歌词，可切中文标题、跳过空段、分开关「作品名称」「作者信息」；导入入口在 02 的「导入」预设里 |
+| 03 | 完整歌词 | 右「复制歌词 / 下载 .txt」 | 按结构实时拼出成品歌词，可切「跳过空段落」「段落中文名」，分开「作品名称」「作者信息」两个开关；导入入口在 03 头部左侧 |
 
 三栏是单向流水：01 决定文字、02 决定顺序与段数、03 只读渲染，改动任何一栏另外两栏立即跟着更新。
 
 顶栏右侧只剩「草稿自动保存」状态；「导入歌词」按钮在 03 面板头部左侧，与右侧「复制歌词 / 下载 .txt」同一行齐平，「清空全部」在 01 面板头部右侧、与 `!` 同行；任何输入都会在 380ms 防抖后写入 localStorage。「清空全部」清掉所有段落文字以及「作品名称」「作者名」，不动段落结构，也不重置预设。
 
-页面最底部是页脚 `© BJ_Xin白敬新 · 版权所有`（`.site-footer`，文字上下各 8px 内边距、约 28px 高，上方一条细线、等宽小字居中）。宽屏（≥1200px）时三栏高度按 `calc(100dvh - 132px)` 计算，已把页脚高度算进去，所以整页刚好一屏、不出现纵向滚动条。
 
 ---
 
@@ -66,7 +65,7 @@ v1 清空   v2 清空   v3 清空
 | --- | --- | --- | --- | --- | --- |
 | intro | `[Intro]` | 前奏 | ❌（无需填写） | ❌ | ❌ |
 | preverse | `[Pre-Verse]` | 预主歌 | ✅ | ✅ | ❌ |
-| verse | `[Verse]` | 主歌 | ✅ | ✅ | ❌ |
+| verse | `[Verse]` | 主歌 | ✅ | ✅ | ✅ |
 | prechorus | `[Pre-Chorus]` | 预副歌 | ✅ | ✅ | ✅ |
 | chorus | `[Chorus]` | 副歌 | ✅ | ✅ | ✅ |
 | interlude | `[Interlude]` | 间奏 | ❌（无需填写） | ❌ | ❌ |
@@ -78,7 +77,7 @@ v1 清空   v2 清空   v3 清空
 - v3 复选框**只在勾上 v2 之后出现**，v2 一关就隐藏。
 - v2、v3 都亮着时点取消 v2：**不会被取消**，勾选保持，并弹出提示「请先关闭 v3」。要真正关掉 v2，先关 v3。
 - 关闭第二/三段只是不参与输出，**已输入的内容仍保留在 state 里**，重新勾上就能看到；结构里没有该类型的第 2/3 处时，输入框旁会给出「先存着」的提示。
-- 结构里出现第 2 处该类型时，第 2 处显示第二段内容；第 3 处（仅 prechorus / chorus / bridge）显示第三段内容。
+- 结构里出现第 2 处该类型时，第 2 处显示第二段内容；第 3 处（verse / prechorus / chorus / bridge）显示第三段内容。
 
 ### 3.4 逐字对照着色
 
@@ -99,13 +98,12 @@ v1 清空   v2 清空   v3 清空
 
 ## 4. 02 段落结构
 
-### 4.1 预设（顺序固定为 经典 → 完全 → 导入）
+### 4.1 预设（经典 / 完全）
 
 | 预设 | 结构序列 | 段数 |
 | --- | --- | --- |
 | 经典 classic | `Intro, Pre-Verse, Verse, Chorus, Interlude, Verse, Chorus, Bridge, Chorus, Outro` | 10 |
 | 完全 full | `Intro, Pre-Verse, Verse, Pre-Chorus, Chorus, Interlude, Verse, Pre-Chorus, Chorus, Bridge, Pre-Chorus, Chorus, Outro` | 13 |
-| 导入 import | 空（不再是 02 里的预设按钮，由顶栏「导入歌词」生成） | 0 |
 
 - 经典、完全两套第一段 `[Verse]` 前都带一段带锁的 `[Pre-Verse]`，即默认单；经典 10 段、完全 13 段。
 - 经典没有 `[Pre-Chorus]`；完全在第二段主歌前后补了 `[Pre-Chorus]`，并多一个桥后副歌。
@@ -118,7 +116,7 @@ v1 清空   v2 清空   v3 清空
 
 ### 4.2 设置 [Pre-Verse]
 
-卡片内标题「设置 [Pre-Verse]」，版式与「追加 [Bridge]」一致。三套预设的 02 栏完全一致（以「完全」为准），这一卡常驻：只有「单」「双」两个按钮，默认单（第一段 `[Verse]` 前那一段，预设自带、带锁）。当前档位高亮，说明收在卡片左侧 `!` 气泡里：默认单 `[Pre-Verse]`；选单将保留第一段 `[Verse]` 前的 `[Pre-Verse]`；选双则同时保留两段 `[Verse]` 前的 `[Pre-Verse]`。
+卡片内标题「设置 [Pre-Verse]」，版式与「追加 [Bridge]」一致。两套预设的 02 栏完全一致（以「完全」为准），这一卡常驻：只有「单」「双」两个按钮，默认单（第一段 `[Verse]` 前那一段，预设自带、带锁）。当前档位高亮，说明收在卡片左侧 `!` 气泡里。
 
 - 「单」：只保留第一段 `[Verse]` 前的一段（经典 10 段、完全 13 段）。
 - 「双」：第一、二段 `[Verse]` 前各一段（经典 11 段、完全 14 段）；若该 `[Verse]` 前紧贴着追加的 `[Bridge]`，`[Pre-Verse]` 插在桥之前。
@@ -130,7 +128,7 @@ v1 清空   v2 清空   v3 清空
 
 卡片内标题「追加 [Bridge]」居中，`!` 说明图标在该卡片最左侧、与标题垂直居中。
 
-- **落点三套一致**：`[Verse]` 前 / `[Pre-Chorus]` 前 / `[Chorus]` 前三行常驻，以「完全」为准；结构里没有对应段落（或结构为空）的那一行整行置灰、不能填。
+- **落点**：`[Verse]` 前 / `[Pre-Chorus]` 前 / `[Chorus]` 前三行常驻，以「完全」为准；结构里没有对应段落（或结构为空）的那一行整行置灰、不能填。
 - 「添加到第〔  〕」：留空＝全部位置；可填多个，用「、」「，」「,」空格等分隔均可（内部统一归一为 `、`）。填非法字符会提示。
 - 添加时**跳过该落点已经存在 Bridge 的位置**（不会重复加）。
 - 追加出来的 Bridge 段落**只能点 ✕ 删除，不能拖动**。
@@ -151,13 +149,13 @@ v1 清空   v2 清空   v3 清空
 ## 5. 03 完整歌词
 
 - 按结构实时渲染：每段一个标题 + 内容块，空段显示「（这一段还没有内容）」；`[Intro]` 显示「（前奏，无需填写）」、「[Interlude]」显示「（间奏，无需填写）」，两者都不接受输入。
-- 标题格式受「段落标题带中文名」控制：`[Verse]` 或 `[Verse 主歌]`。
-- 统计「N 段 · N 行 · N 字」显示在勾选项下方、稿纸上方，居中；03 面板头部左侧不再放按钮（导入入口统一挪到 02 的「导入」预设）。
+- 标题格式受「段落中文名」控制：`[Verse]` 或 `[Verse 主歌]`。
+- 统计「N 段 · N 行 · N 字」显示在勾选项下方、稿纸上方，居中；03 面板头部左侧是「导入歌词」按钮。
 - 「作品名称 / 作者名」：常驻在统计行与稿纸之间的两个内联输入框（内容默认居中），不用勾选、不再走弹窗。作者框留空时按默认名 `BJ_Xin白敬新` 输出，占位提示「默认作者为BJ_Xin白敬新」；作品名留空则不输出作品名行，填了就带书名号渲染成 `《作品名》`。两行都排在稿纸最上方，作品名在作者行之上。
 - 「复制歌词」：优先 `navigator.clipboard`，失败回退 `execCommand('copy')`，并 toast 提示结果。
 - 「下载 .txt」：文件名 `歌词-YYYYMMDD.txt`，UTF-8 编码。
 
-### 5.1 导入歌词（顶栏「导入歌词」→ 01 / 02）
+### 5.1 导入歌词（03 头部「导入歌词」→ 01 / 02）
 
 把整首歌词粘进弹窗（或点「导入 .txt」选一个 txt 直接读进来），按段落标签拆回 01 的各段内容与 02 的结构，用于改别人的成品或续写自己的旧稿。
 
@@ -174,16 +172,16 @@ v1 清空   v2 清空   v3 清空
 ## 5.2 撤销 / 重做
 
 - 顶栏不放按钮，只用快捷键 `Ctrl+Z` / `Ctrl+Shift+Z`（或 `Ctrl+Y`）；弹窗打开时不接管快捷键，交给输入框自己。
-- 一步 = 一次结构变化，或一段连续输入（停手 420ms 后落一笔）；文字、v2/v3 开关、预设、整段结构都在快照里，视图开关（中文标题、跳过空段）不参与。
+- 一步 = 一次结构变化，或一段连续输入（停手 420ms 后落一笔）；文字、v2/v3 开关、预设、整段结构都在快照里，「跳过空段落」「段落中文名」这类视图开关不参与。
 - 换预设、导入歌词、加桥、单/双 Pre-Verse、删段、清空全部、清空作品名作者名都算一步，都能撤销；换预设与导入会在动手前先把原状态落一笔，所以撤销能准确退回原来的结构（导入结构的「整份锁死」也跟着快照走）。
 - 最多保留 60 步；撤销后继续编辑会丢掉后面的重做分支。历史只在本次打开期间有效，刷新后从当前草稿重新开始。
 
 ### 导出规则
 
-03 面板左侧的 `!` 气泡即「导出规则」清单，标题 + 三条规则：
+03 面板左侧的 `!` 气泡即「导出规则」清单，按开关顺序列四条：
 
-- **段落标题带中文名**：勾选（默认关）后，每个段落标签后补上中文名，如 `[Verse] 主歌`。
 - **跳过空段落**：勾选（默认开）时，内容为空的段落在导出文本里被跳过，**但 `[Intro]`、`[Interlude]`、`[Outro]` 始终保留**（它们本身就是器乐/留白段）。
+- **段落中文名**：勾选（默认关）后，每个段落标签后补上中文名，如 `[Verse] 主歌`。
 - **作品名**：勾选（默认开）后，稿纸顶部与复制/导出文本最前面带上 `《作品名》`（留空则不输出这一行）；取消勾选时作品名输入框隐藏，稿纸与导出都不带。
 - **作者名**：勾选（默认开）后带上 `词Lyrics by：作者名`（作者留空＝`BJ_Xin白敬新`）；取消勾选时作者输入框隐藏，稿纸与导出都不带。两个都取消时整行输入区收起，导出开头不留空行。
 - 歌词换行＝导出换行：输入框里怎么换行，导出就怎么换行；段落之间空一行。
@@ -197,24 +195,24 @@ v1 清空   v2 清空   v3 清空
 ```js
 state = {
   texts:    { intro, preverse, verse, prechorus, chorus, interlude, bridge, outro },   // 第一段
-  sections: [ { uid, type, manual?, fixed? } ],                                        // 段落结构序列
+  sections: [ { uid, type, manual?, fixed?, slot? } ],                                 // 段落结构序列；slot＝这段用第几版（导入时按内容去重指定，0＝按出现次序算）
   presetKey: 'classic',                                                               // 当前预设：classic / full / import；导入出来的结构记为 import
-  showCn:   false,                                                                    // 标题带中文名
+  showCn:   false,                                                                    // 段落中文名
   skipEmpty:true,                                                                     // 跳过空段落
   workOn:   true,                                                                     // 作品名称开关：关＝输入框隐藏、稿纸与导出都不带
   authorOn: true,                                                                    // 作者信息开关：关＝同上，两个都关则整行收起
   authorName:'',                                                                     // 作者名，空＝用默认 BJ_Xin白敬新
   workName: '',                                                                      // 作品名，空＝不输出；非空渲染为 《作品名》
   dualOn:   { preverse, verse, prechorus, chorus, bridge },                            // 第二段开关
-  thirdOn:  { prechorus, chorus, bridge },                                             // 第三段开关
+  thirdOn:  { verse, prechorus, chorus, bridge },                                      // 第三段开关
   altTexts: { preverse, verse, prechorus, chorus, bridge },                            // 第二段内容
-  altTexts3:{ prechorus, chorus, bridge }                                              // 第三段内容
+  altTexts3:{ verse, prechorus, chorus, bridge }                                       // 第三段内容
 }
 ```
 
 - 存储键：`lyric-section-merger:v4`；旧版本键 `v1/v2/v3` 会被读取并只迁移已填写的歌词文字，结构换成默认「经典」预设。
-- 落盘内容：文字、各开关、`presetKey`、`authorName`/`workName` 与 `sections`（`uid` / `type` / `manual` / `fixed`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥、作者信息都原样恢复；没有任何存档时用「经典」。撤销历史不落盘，刷新即清空。
-- 导入出来的结构记在「导入」预设下（`presetKey = 'import'`），既不会被硬套成「经典」，也不会限制追加桥的落点；点「导入」按钮只是清结构，导入前后的文字都在。旧存档里的 `blank` 会读成 `import`。
+- 落盘内容：文字、各开关、`presetKey`、`authorName`/`workName` 与 `sections`（`uid` / `type` / `manual` / `fixed` / `slot`）。刷新后上次选的预设、单/双 `[Pre-Verse]`、追加的桥、作者信息都原样恢复；没有任何存档时用「经典」。撤销历史不落盘，刷新即清空。
+- 导入出来的结构记在「导入」下（`presetKey = 'import'`），不会被硬套成「经典」，也不限制追加桥的落点；预设按钮只有经典 / 完全，此时两个都不高亮。旧存档里的 `blank` 会读成 `import`。
 - `manual` 标记用来区分「预设段」与「手动追加的 Bridge」；`fixed` 标记「由导入生成」的段——能不能拖、要不要显示锁、给不给 ✕，都靠这两个字段判断。
 - 关闭 / 刷新提醒：`beforeunload` 里判断「有内容且本次还没复制或下载过」才拦一次；只要导出过就不再打扰，之后又改了内容会重新生效。自定义文案 `请确认歌词已保存/复制` 只在部分浏览器可见，Chrome / Edge 显示的是浏览器自带提示。
 - 段落总数上限 `MAX_SECTIONS = 24`。
@@ -235,10 +233,10 @@ state = {
 | 版本判定 | `bridgeThirdReady()`、`bridgeVersionOf(kind)`、`secondSlotReady()`、`thirdSlotReady()` |
 | 01 渲染 | `buildCards()`、`fillCardBody()`、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |
 | 02 渲染与交互 | `bindPresets()`、`detectPresetKeyOf()/detectPresetKey()`、`currentPresetKey()`、`setPreverseMode()/applyPreverse()`、`syncPvChecks()`、`addBridge()`、`parseNth()`、`syncBridgeChecks()`、`renderStructure()`、拖拽事件组、`seqLabelOf()`、`normalizeSections()` |
-| 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`authorLine()`/`workLine()`/`metaLines()`（作者与作品名行）、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
-| 作者信息 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |
-| 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`、`syncHistoryUI()`（存 60 步快照，连续输入合并成一步） |
-| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`、`decodeTxt()/readTxtFile()`（读 .txt）、`stripTags()`（剥行内标签）（拆结构 → 按同类第几次出现落到 v1/v2/v3 → 重绘三栏） |
+| 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
+| 作者 / 作品名 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`syncMetaArea()`（两个开关控制显隐）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |
+| 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`（顶栏不放按钮，只走快捷键；存 60 步快照，连续输入合并成一步） |
+| 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`、`openImport()/closeImport()`、`TAG_BARE` 裸标签行、`stripTags()`（剥行内标签）、`decodeTxt()/readTxtFile()`（读 .txt）（拆结构 → 按内容去重落到 v1/v2/v3 → 重绘三栏） |
 | 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
 | 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 
@@ -255,8 +253,8 @@ state = {
    - 浏览器实测：用 `file:///` 打开本目录下的 `index.html`，Ctrl+Shift+R 强制刷新
 5. **文案风格**：说明文字精简、按「；」断句；不使用 emoji，图标一律用内联 SVG 或 CSS。
 6. **居中铁律**：页面上所有文字内容一律居中——面板标题、卡片标题、统计、说明气泡（含标题与条目）、输入框内文字、弹窗标题/提示/输入区/提示语/按钮组、页脚；新增任何文字块默认居中，只有顶栏品牌区与面板头部的左右操作按钮属于结构位，保持左右分列。
-6. **命名**：主文件 `index.html`，样式 `css/lyric-section-merger.css`，脚本 `js/lyric-section-merger.js`，三处引用保持一致。
-7. **不让样式写在标签上**：HTML 里不写 `style="..."`，颜色/间距一律进 CSS 类（例如工具条里的 `[Pre-Verse]`、`[Bridge]` 用 `.st-tag-pv` / `.st-tag-br`）。
+7. **命名**：主文件 `index.html`，样式 `css/lyric-section-merger.css`，脚本 `js/lyric-section-merger.js`，三处引用保持一致。
+8. **不让样式写在标签上**：HTML 里不写 `style="..."`，颜色/间距一律进 CSS 类（例如工具条里的 `[Pre-Verse]`、`[Bridge]` 用 `.st-tag-pv` / `.st-tag-br`）。
 
 ---
 
@@ -264,7 +262,6 @@ state = {
 
 - 纯前端 + `localStorage`，清浏览器数据会丢草稿；没有导入/导出草稿 JSON 的入口（只有歌词导入）。
 - 导入受「每类最多 3 版」限制：同类第 4 段起的内容不会被导入，提示里会说明跳过了几段。
-- 撤销历史只在本次打开期间有效，刷新后从当前草稿重新开始。
 - 预览与导出共用同一套「跳过空段」规则，但预览默认全量显示（预览不隐藏空段，只在导出时跳过）。
 - 结构上限 24 段；追加 Bridge 不支持自定义落点，只有「[Verse] 前 / [Pre-Chorus] 前 / [Chorus] 前」这三个固定落点。
 - 不支持多首歌词并行编辑，刷新即恢复单一草稿。
