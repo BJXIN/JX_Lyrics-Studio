@@ -26,7 +26,7 @@
     {id:'prechorus', label:'Pre-Chorus', cn:'预副歌',    tag:'#cf9870', ink:'#9a5a2e', ph:'把情绪往上顶的过渡句'},
     {id:'chorus',    label:'Chorus',     cn:'副歌',      tag:'#e0a63f', ink:'#a3741a', ph:'记忆点、核心情绪与重复句'},
     {id:'interlude', label:'Interlude',  cn:'间奏',      tag:'#a3aab1', ink:'#586066', noInput:true, emptyTip:'（间奏，无需填写）'},
-    {id:'bridge',    label:'Bridge',     cn:'桥',        tag:'#88b39b', ink:'#3f6d55', ph:'视角、节奏或情绪的转折'},
+    {id:'bridge',    label:'Bridge',     cn:'桥/特殊段落', tag:'#88b39b', ink:'#3f6d55', ph:'视角、节奏或情绪的转折'},
     {id:'outro',     label:'Outro',      cn:'尾奏/结尾', tag:'#7a8794', ink:'#666c73', ph:'收束、回响或余韵'}
   ];
   var TYPE_MAP = {};
