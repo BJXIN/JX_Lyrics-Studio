@@ -17,6 +17,8 @@
 ├── js/
 │   └── lyric-section-merger.js   全部逻辑（状态、渲染、拖拽、对比着色、导出）
 ├── README.md                     本文件
+├── LICENSE                       开源许可
+├── .gitattributes                仓库内统一 LF 换行
 └── _backup/                      上一个版本的备份（只保留一套），不参与运行
 ```
 
