@@ -61,7 +61,7 @@
   var elPvSingle = document.getElementById('pvSingle');
   var elPvDual = document.getElementById('pvDual');
   var elEmpty = document.getElementById('structureEmpty');
-  var elBtnImportTop = document.getElementById('btnImportTop');
+  var elBtnImport = document.getElementById('btnImport');
   var elSheet = document.getElementById('lyricSheet');
   var elStats = document.getElementById('stats');
   var elSave = document.getElementById('saveStatus');
@@ -1827,7 +1827,7 @@
     reader.onerror = function(){ if(elImportMsg) elImportMsg.textContent = '文件读不出来，换个 txt 再试'; };
     reader.readAsArrayBuffer(file);
   }
-  on(elBtnImportTop, 'click', openImport);
+  on(elBtnImport, 'click', openImport);
   on(elImportFileBtn, 'click', function(){ if(elImportFile) elImportFile.click(); });
   on(elImportFile, 'change', function(){
     readTxtFile(elImportFile.files && elImportFile.files[0]);

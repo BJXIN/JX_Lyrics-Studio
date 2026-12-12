@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=94">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=95">
 </head>
 <body>
 
@@ -26,7 +26,6 @@
   </div>
   <div class="top-actions">
     <span class="save-status" id="saveStatus">草稿自动保存</span>
-    <button type="button" class="btn import-btn" id="btnImportTop">导入歌词</button>
   </div>
 </header>
 
@@ -93,6 +92,7 @@
   <!-- ===== 面板 03：完整歌词 ===== -->
   <section class="panel lyric-panel" aria-labelledby="h-lyric">
     <div class="panel-head">
+      <button type="button" class="btn import-btn" id="btnImport">导入歌词</button>
       <h2 id="h-lyric">03 完整歌词</h2>
       <div class="lyric-actions">
         <button type="button" class="btn primary" id="btnCopy">复制歌词</button>
@@ -150,6 +150,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=94"></script>
+<script src="js/lyric-section-merger.js?v=95"></script>
 </body>
 </html>
