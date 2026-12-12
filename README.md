@@ -240,7 +240,7 @@ state = {
 | 撤销 / 重做 | `snap()`、`historyReset()`、`pushHistory()`、`rememberSoon()`、`flushHistory()`、`applySnap()`、`undo()/redo()`（顶栏不放按钮，只走快捷键；存 60 步快照，连续输入合并成一步） |
 | 导入歌词 | `TAG_RULES` 标签别名表、`typeOfTag()`、`splitLyrics()`、`importLyrics()`（流程：建结构 → 分版本 → 写文字 → 同步开关 → 重绘）、`buildImportedSections()`、`assignSlots()`（按内容去重落到 v1/v2/v3）、`writeImportedTexts()`、`syncImportedSwitches()`、`importNote()`、`bodyOfItem()`、`openImport()/closeImport()`、`TAG_BARE` 裸标签行、`stripTags()`（剥行内标签）、`decodeTxt()/readTxtFile()`（读 .txt） |
 | 事件绑定 | `on(el,ev,fn)` / `onEnter(el,fn)` 安全绑定（元素缺失不打断脚本）；输入走 `elContent` 的 `input`/`change` 委托，结构列表走 `elList` 的拖拽委托 |
-| 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；每个 `!` 都有 `data-tip-title` 标题，统一写作「XX 规则」（写词规则 / 结构规则 / Pre-Verse 规则 / Bridge 规则 / 导出规则），正文按「；」自动分行；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
+| 说明浮层 | `tip-pop` 气泡：`.tip-i` 圆形 `!`，悬停或键盘聚焦时显示 `data-tip` 文案（浮层挂 body，不受面板 overflow 裁切）；每个 `!` 都有 `data-tip-title` 标题，统一写作「XX 规则」（内容规则 / 结构规则 / 设置规则 / 追加规则 / 导出规则），正文按「；」自动分行；`[Pre-Verse]` 的气泡文案由 JS 统一写入 |
 
 ---
 
