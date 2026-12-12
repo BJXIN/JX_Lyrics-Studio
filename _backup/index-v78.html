@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>敬新 · 歌词操作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/lyric-section-merger.css?v=56">
+<link rel="stylesheet" href="css/lyric-section-merger.css?v=78">
 </head>
 <body>
 
@@ -22,6 +22,8 @@
     </div>
   </div>
   <div class="top-actions">
+    <button type="button" class="btn ghost" id="btnUndo" title="撤销（Ctrl+Z）" disabled>↶ 撤销</button>
+    <button type="button" class="btn ghost" id="btnRedo" title="重做（Ctrl+Shift+Z 或 Ctrl+Y）" disabled>↷ 重做</button>
     <span class="save-status" id="saveStatus">草稿自动保存</span>
   </div>
 </header>
@@ -90,6 +92,7 @@
   <!-- ===== 面板 03：完整歌词 ===== -->
   <section class="panel lyric-panel" aria-labelledby="h-lyric">
     <div class="panel-head">
+      <button type="button" class="btn ghost" id="btnImport" title="把整首歌词拆回段落内容与结构">反向导入</button>
       <h2 id="h-lyric">03 完整歌词</h2>
       <div class="lyric-actions">
         <button type="button" class="btn primary" id="btnCopy">复制歌词</button>
@@ -97,11 +100,23 @@
       </div>
     </div>
     <div class="options">
-      <span class="tip-i tip-i-sm" tabindex="0" role="note" data-tip="段落标题带中文名时补在标签后；导出跳过空段落时仍保留前奏、间奏、尾奏。">!</span>
+      <span class="tip-i tip-i-sm" tabindex="0" role="note" data-tip-title="导出规则" data-tip="段落标题带中文名：补在标签后；跳过空段落：仍保留前奏、间奏、尾奏；作品名称：勾选后「稿纸与复制、导出开头」带上《作品名》；作者信息：勾选后同上，带上「词Lyrics by：作者名」，留空用默认作者BJ_Xin白敬新。">!</span>
       <label class="opt"><input type="checkbox" id="optCn"> 段落标题带中文名</label>
-      <label class="opt"><input type="checkbox" id="optSkip"> 导出跳过空段落</label>
+      <label class="opt"><input type="checkbox" id="optSkip"> 跳过空段落</label>
+      <label class="opt"><input type="checkbox" id="optWork" checked> 作品名称</label>
+      <label class="opt"><input type="checkbox" id="optAuthor" checked> 作者信息</label>
     </div>
     <div class="stats" id="stats">0 段 · 0 行 · 0 字</div>
+    <div class="meta-fields" id="metaFields">
+      <label class="meta-field" id="fieldWork">
+        <span class="meta-label">作品名称</span>
+        <input type="text" class="meta-input" id="workName" maxlength="60" spellcheck="false" placeholder="留空则不输出作品名" aria-label="作品名">
+      </label>
+      <label class="meta-field" id="fieldAuthor">
+        <span class="meta-label">作者名</span>
+        <input type="text" class="meta-input" id="authorName" maxlength="40" spellcheck="false" placeholder="默认作者为BJ_Xin白敬新" aria-label="作者名">
+      </label>
+    </div>
     <div class="sheet-wrap">
       <div class="sheet" id="lyricSheet"></div>
     </div>
@@ -113,6 +128,25 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/lyric-section-merger.js?v=56"></script>
+<!-- ===== 反向导入弹窗 ===== -->
+<div class="modal" id="importModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <h3 id="importTitle">反向导入歌词</h3>
+    <p class="modal-hint">把整首歌词粘进来，按 [Verse]、[Chorus] 这类段落标签自动拆回 01 的各段内容与 02 的结构；同类型的现有内容会被覆盖。也认中文标签，如 [主歌]、[副歌]。</p>
+    <textarea class="modal-input" id="importText" spellcheck="false" placeholder="[Verse]
+第一段歌词……
+
+[Chorus]
+副歌歌词……"></textarea>
+    <p class="modal-msg" id="importMsg"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="importCancel">取消</button>
+      <button type="button" class="btn primary" id="importGo">解析并填回</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="js/lyric-section-merger.js?v=78"></script>
 </body>
 </html>

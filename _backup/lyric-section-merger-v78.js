@@ -18,6 +18,7 @@
   var STORE_KEY = 'lyric-section-merger:v4';
   var LEGACY_KEYS = ['lyric-section-merger:v3', 'lyric-section-merger:v2', 'lyric-section-merger:v1'];
   var MAX_SECTIONS = 24;
+  var AUTHOR_DEFAULT = 'BJ_Xin白敬新';
 
   /* 两套预设：经典＝最简结构，完全＝13 段（多 Pre-Chorus 与桥后副歌）；
      两套第一段 [Verse] 前都带一段带锁的 [Pre-Verse]（＝默认单），选双时再补第二段 */
@@ -48,6 +49,18 @@
   var elToast = document.getElementById('toast');
   var optCn = document.getElementById('optCn');
   var optSkip = document.getElementById('optSkip');
+  var optWork = document.getElementById('optWork');
+  var optAuthor = document.getElementById('optAuthor');
+  var elUndo = document.getElementById('btnUndo');
+  var elRedo = document.getElementById('btnRedo');
+  var elModal = document.getElementById('importModal');
+  var elImportText = document.getElementById('importText');
+  var elImportMsg = document.getElementById('importMsg');
+  var elWorkName = document.getElementById('workName');
+  var elAuthorName = document.getElementById('authorName');
+  var elMetaFields = document.getElementById('metaFields');
+  var elFieldWork = document.getElementById('fieldWork');
+  var elFieldAuthor = document.getElementById('fieldAuthor');
 
   /* ===== 状态 ===== */
   var uidSeq = 0;
@@ -64,6 +77,10 @@
       presetKey: null,
       showCn: false,
       skipEmpty: true,
+      workOn: true,
+      authorOn: true,
+      authorName: AUTHOR_DEFAULT,
+      workName: '',
       dualOn: { preverse: false, verse: false, prechorus: false, chorus: false, bridge: false },
       thirdOn: { prechorus: false, chorus: false, bridge: false },
       altTexts: { preverse: '', verse: '', prechorus: '', chorus: '', bridge: '' },
@@ -126,6 +143,11 @@
       st.presetKey = PRESETS[saved.presetKey] ? saved.presetKey : detectPresetKeyOf(st.sections);
       st.showCn = !!saved.showCn;
       st.skipEmpty = (saved.skipEmpty === undefined) ? true : !!saved.skipEmpty;
+      st.workOn = (saved.workOn === undefined) ? true : !!saved.workOn;
+      st.authorOn = (saved.authorOn === undefined) ? true : !!saved.authorOn;
+      /* 作者名可以为空，空即用默认名；只有存的是字符串才采纳 */
+      if(typeof saved.authorName === 'string') st.authorName = saved.authorName.trim();
+      if(typeof saved.workName === 'string') st.workName = saved.workName.trim();
       mergeFlags(st.dualOn, saved.dualOn);
       mergeFlags(st.thirdOn, saved.thirdOn);
       mergeStrings(st.altTexts, saved.altTexts);
@@ -161,6 +183,10 @@
         thirdOn: state.thirdOn,
         showCn: state.showCn,
         skipEmpty: state.skipEmpty,
+        workOn: state.workOn,
+        authorOn: state.authorOn,
+        authorName: state.authorName,
+        workName: state.workName,
         presetKey: state.presetKey,
         sections: state.sections.map(function(s){
           return { uid: s.uid, type: s.type, manual: s.manual || null };
@@ -169,6 +195,7 @@
       try { localStorage.setItem(STORE_KEY, JSON.stringify(dump)); } catch(e){ ok = false; }
       if(elSave) elSave.textContent = ok ? '草稿已保存' : '本地存储不可用';
     }, 380);
+    rememberSoon();
   }
 
   function pad2(n){ return n < 10 ? '0' + n : String(n); }
@@ -300,7 +327,7 @@
       if(DUAL_TYPES[t.id]){
         seq1 = document.createElement('span');
         seq1.className = 'sec-seq';
-        seq1.textContent = '（1）';
+        seq1.textContent = 'v1';
       }
 
       var dual = null;
@@ -316,7 +343,7 @@
         cb.checked = isDualOn(t.id);
         dual.appendChild(cb);
         var cbLabel = document.createElement('span');
-        cbLabel.textContent = '（2）';
+        cbLabel.textContent = 'v2';
         dual.appendChild(cbLabel);
       }
 
@@ -335,7 +362,7 @@
         third.hidden = !isDualOn(t.id);
         third.appendChild(cb3);
         var cb3Label = document.createElement('span');
-        cb3Label.textContent = '（3）';
+        cb3Label.textContent = 'v3';
         third.appendChild(cb3Label);
       }
 
@@ -417,7 +444,7 @@
     var lbA = document.createElement('span');
     lbA.className = 'dual-label';
     var lbAText = document.createElement('span');
-    lbAText.textContent = '（1）';
+    lbAText.textContent = 'v1';
     lbA.appendChild(lbAText);
     lbA.appendChild(clearBtn(t.id, 0));
     colA.appendChild(lbA);
@@ -444,7 +471,7 @@
     var lbB = document.createElement('span');
     lbB.className = 'dual-label';
     var lbBText = document.createElement('span');
-    lbBText.textContent = '（2）';
+    lbBText.textContent = 'v2';
     lbB.appendChild(lbBText);
     lbB.appendChild(clearBtn(t.id, 2));
     var boxB = document.createElement('div');
@@ -494,7 +521,7 @@
       var lbC = document.createElement('span');
       lbC.className = 'dual-label';
       var lbCText = document.createElement('span');
-      lbCText.textContent = '（3）';
+      lbCText.textContent = 'v3';
       lbC.appendChild(lbCText);
       lbC.appendChild(clearBtn(t.id, 3));
 
@@ -634,6 +661,7 @@
   elContent.addEventListener('input', function(e){
     var ta = e.target.closest('textarea');
     if(!ta) return;
+    exported = false;   /* 又改了内容，关闭前的提醒重新生效 */
     var type = ta.getAttribute('data-type');
     var alt = ta.getAttribute('data-alt');
     var alt3 = ta.getAttribute('data-alt3');
@@ -674,17 +702,17 @@
     var type = cb.getAttribute('data-dual');
     state.dualOn[type] = cb.checked;
     if(!cb.checked && state.thirdOn[type]){
-      /* （3）还亮着时不让他关（2）：提示先关（3），避免误点丢内容 */
+      /* v3 还亮着时不让他关 v2：提示先关 v3，避免误点丢内容 */
       state.dualOn[type] = true;
       cb.checked = true;
-      toast('请先关闭（3）');
+      toast('请先关闭 v3');
       return;
     }
     var thirdCb = elContent.querySelector('input[data-third="' + type + '"]');
     if(thirdCb){
       thirdCb.disabled = !cb.checked;
       thirdCb.checked = !!state.thirdOn[type];
-      /* 只有打开（2）时才露出（3）选项 */
+      /* 只有打开 v2 时才露出 v3 选项 */
       var thirdWrap = thirdCb.closest('.dual-switch');
       if(thirdWrap) thirdWrap.hidden = !cb.checked;
     }
@@ -881,7 +909,7 @@
   function addBridge(kind, nthEl){
     var spec = BRIDGE_KINDS[kind];
     if(!spec) return;
-    if(!hasPresetSegments()){ toast('先选择一套预设结构，再追加 Bridge'); return; }
+    if(!state.sections.length){ toast('先选择一套预设结构，再追加 Bridge'); return; }
     var targets = bridgeTargets(kind);
     if(!targets.length){
       toast('结构里没有可放 [' + spec.label + '] 的位置（跟在 [Pre-Chorus] 前的段已并入「前」这一项）');
@@ -926,7 +954,7 @@
     return state.sections.some(function(s){ return !s.manual; });
   }
   function syncBridgeChecks(){
-    var ready = hasPresetSegments();
+    var ready = state.sections.length > 0;
     var allow = PRESET_BRIDGE_ROWS[currentPresetKey()] || null;
     var anyOpt = false;
     [
@@ -1005,7 +1033,7 @@
     return out;
   }
 
-  /* 结构列表里标签后的段序：默认（1），开启第二/三段后按位置给（2）/（3） */
+  /* 结构列表里标签后的版本标记：默认 v1，开启第二/三段后按位置给 v2 / v3 */
   var NO_SEQ_TYPES = { intro:1, interlude:1, outro:1 };
   function seqLabelOf(idx){
     var s = state.sections[idx];
@@ -1014,16 +1042,16 @@
     var dualOn = !!(state.dualOn && state.dualOn[type]);
     var thirdOn = !!(dualOn && state.thirdOn && state.thirdOn[type]);
     if(type === 'bridge'){
-      if(!s.manual || !dualOn) return '（1）';
-      return '（' + bridgeVersionOf(s.manual) + '）';
+      if(!s.manual || !dualOn) return 'v1';
+      return 'v' + bridgeVersionOf(s.manual);
     }
-    if(!dualOn) return '（1）';
+    if(!dualOn) return 'v1';
     var nth = nthOf(idx, type);
-    if(nth <= 1) return '（1）';
+    if(nth <= 1) return 'v1';
     if(nth >= 3 && THIRD_TYPES[type]){
-      return thirdOn ? '（3）' : '（2）';
+      return thirdOn ? 'v3' : 'v2';
     }
-    return '（2）';
+    return 'v2';
   }
 
   function renderStructure(){
@@ -1230,8 +1258,32 @@
     return state.showCn ? '[' + t.label + ' ' + t.cn + ']' : '[' + t.label + ']';
   }
 
+  /* 作者信息：勾选后预览与导出都在最前面加「作品名 / 词Lyrics by：作者名」
+     作者名留空就用默认名；作品名留空则不输出这一行 */
+  function authorLine(){
+    var name = (state.authorName || '').trim() || AUTHOR_DEFAULT;
+    return '词Lyrics by：' + name;
+  }
+  /* 作品名：非空时带上书名号，如 《夜色未眠》；留空则不输出这一行 */
+  function workLine(){
+    var title = (state.workName || '').trim();
+    return title ? '《' + title + '》' : '';
+  }
+  function metaLines(){
+    var arr = [];
+    if(state.workOn && workLine()) arr.push(workLine());   /* 作品名开关关掉：不显示、不导出 */
+    if(state.authorOn) arr.push(authorLine());             /* 作者名开关关掉：同样不显示 */
+    return arr;
+  }
+
   function renderLyric(){
     elSheet.innerHTML = '';
+    metaLines().forEach(function(line){
+      var p = document.createElement('p');
+      p.className = (line.indexOf('词Lyrics by：') === 0) ? 'ly-author' : 'ly-work';
+      p.textContent = line;
+      elSheet.appendChild(p);
+    });
 
     if(!state.sections.length){
       var hint = document.createElement('p');
@@ -1317,6 +1369,8 @@
 
   function buildLyrics(){
     var out = [];
+    var meta = metaLines().join('\n\n');   /* 作品名与作者名之间也空一行 */
+    if(meta) out.push(meta);            /* 没有作品信息时不留空行 */
     state.sections.forEach(function(s, idx){
       var t = TYPE_MAP[s.type];
       var body = textAtSection(idx);
@@ -1328,6 +1382,27 @@
   }
 
   /* ===== 复制 / 下载 / 重置 ===== */
+  /* 本次打开是否已经复制或下载过；导出过就不再拦关闭 */
+  var exported = false;
+  function hasAnyText(){
+    var pool = [state.texts, state.altTexts, state.altTexts3];
+    for(var i = 0; i < pool.length; i++){
+      var obj = pool[i];
+      if(!obj) continue;
+      for(var k in obj){
+        if(obj[k] && obj[k].trim()) return true;
+      }
+    }
+    return false;
+  }
+  /* 关闭 / 刷新前提醒：浏览器只显示自己的通用文案，这里的自定义文字仅在部分浏览器可见 */
+  window.addEventListener('beforeunload', function(e){
+    if(exported || !hasAnyText()) return;
+    e.preventDefault();
+    e.returnValue = '请确认歌词已保存/复制';
+    return e.returnValue;
+  });
+
   function copyText(text){
     if(navigator.clipboard && navigator.clipboard.writeText){
       return navigator.clipboard.writeText(text).then(function(){ return true; })
@@ -1353,6 +1428,7 @@
     var text = buildLyrics();
     if(!text.trim()){ toast('还没有可复制的内容'); return; }
     copyText(text).then(function(ok){
+      if(ok) exported = true;
       toast(ok ? '歌词已复制到剪贴板' : '复制失败，请手动选中稿纸文字');
     });
   });
@@ -1371,6 +1447,7 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    exported = true;
     toast('已下载 歌词-' + stamp + '.txt');
   });
 
@@ -1396,6 +1473,14 @@
     state.skipEmpty = optSkip.checked;
     scheduleSave();
   });
+  optWork.addEventListener('change', function(){
+    state.workOn = optWork.checked;
+    syncMetaArea(); renderLyric(); scheduleSave();
+  });
+  optAuthor.addEventListener('change', function(){
+    state.authorOn = optAuthor.checked;
+    syncMetaArea(); renderLyric(); scheduleSave();
+  });
 
   /* 说明气泡：body 上的 fixed 浮层，自动避开视口四边与面板裁切 */
   var elTipPop = null;
@@ -1412,7 +1497,16 @@
     var text = el.getAttribute('data-tip');
     if(!text) return;
     var p = tipPop();
-    p.textContent = text.replace(/；/g, '；\n');   /* 按分号断行，说明更好读 */
+    var title = el.getAttribute('data-tip-title');
+    p.textContent = '';
+    if(title){
+      var h = document.createElement('span');
+      h.className = 'tip-title';
+      h.textContent = title;
+      p.appendChild(h);
+    }
+    p.appendChild(document.createTextNode(text.replace(/；/g, '；\n')));  /* 按分号断行，说明更好读 */
+    p.classList.toggle('has-title', !!title);
     p.classList.add('is-on');
     p.style.left = '0px';
     p.style.top = '0px';
@@ -1440,16 +1534,286 @@
   document.addEventListener('scroll', hideTip, true);
   window.addEventListener('resize', hideTip);
 
+  /* ===== 撤销 / 重做 ===== */
+  /* 每步存一份快照：文字（三段）、两个开关表、预设与整段结构；视图类开关不参与，免得撤销把显示设置也翻回去 */
+  var HISTORY_MAX = 60;
+  var history = [], hIdx = -1, hTimer = null, applying = false;
+  function snap(){
+    return JSON.stringify({
+      texts: state.texts,
+      altTexts: state.altTexts,
+      altTexts3: state.altTexts3,
+      dualOn: state.dualOn,
+      thirdOn: state.thirdOn,
+      presetKey: state.presetKey,
+      authorName: state.authorName,
+      workName: state.workName,
+      sections: state.sections.map(function(s){
+        return { uid: s.uid, type: s.type, manual: s.manual || null };
+      })
+    });
+  }
+  function syncHistoryUI(){
+    if(elUndo) elUndo.disabled = hIdx <= 0;
+    if(elRedo) elRedo.disabled = hIdx >= history.length - 1;
+  }
+  function historyReset(){
+    clearTimeout(hTimer);
+    history = [snap()];
+    hIdx = 0;
+    syncHistoryUI();
+  }
+  function pushHistory(){
+    if(applying) return;
+    var s = snap();
+    if(s === history[hIdx]) return;
+    history = history.slice(0, hIdx + 1);
+    history.push(s);
+    if(history.length > HISTORY_MAX) history.shift();
+    hIdx = history.length - 1;
+    syncHistoryUI();
+  }
+  /* 连续敲字只算一步：停顿 420ms 后才落一笔 */
+  function rememberSoon(){
+    if(applying) return;
+    clearTimeout(hTimer);
+    hTimer = setTimeout(pushHistory, 420);
+  }
+  function flushHistory(){
+    clearTimeout(hTimer);
+    pushHistory();
+  }
+  function applySnap(json){
+    var d = JSON.parse(json);
+    applying = true;
+    state.texts = d.texts;
+    state.altTexts = d.altTexts;
+    state.altTexts3 = d.altTexts3;
+    state.dualOn = d.dualOn;
+    state.thirdOn = d.thirdOn;
+    state.presetKey = d.presetKey;
+    state.authorName = d.authorName || '';
+    state.workName = d.workName || '';
+    syncMetaInputs();
+    state.sections = d.sections.map(function(s){
+      var item = mkSection(s.type);
+      item.uid = s.uid;
+      if(s.manual) item.manual = s.manual;
+      return item;
+    });
+    elContent.innerHTML = '';
+    buildCards();
+    renderStructure(); renderLyric(); updateMeta();
+    scheduleSave();
+    applying = false;
+    syncHistoryUI();
+  }
+  function undo(){
+    flushHistory();
+    if(hIdx <= 0){ toast('没有可撤销的操作'); return; }
+    hIdx--;
+    applySnap(history[hIdx]);
+    toast('已撤销');
+  }
+  function redo(){
+    flushHistory();
+    if(hIdx >= history.length - 1){ toast('没有可重做的操作'); return; }
+    hIdx++;
+    applySnap(history[hIdx]);
+    toast('已重做');
+  }
+  on(elUndo, 'click', undo);
+  on(elRedo, 'click', redo);
+  document.addEventListener('keydown', function(e){
+    if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if(elModal && !elModal.hidden) return;      /* 弹窗里交给输入框自己的撤销 */
+    var k = (e.key || '').toLowerCase();
+    if(k === 'z'){ e.preventDefault(); if(e.shiftKey){ redo(); } else { undo(); } }
+    else if(k === 'y'){ e.preventDefault(); redo(); }
+  });
+
+  /* ===== 反向导入：整首歌词拆回 01 / 02 ===== */
+  /* 标签别名按优先级排：先认 pre-verse / pre-chorus，别被 verse / chorus 抢走 */
+  var TAG_RULES = [
+    [/pre[\s-]?verse|预主歌/, 'preverse'],
+    [/pre[\s-]?chorus|预副歌/, 'prechorus'],
+    [/verse|主歌/, 'verse'],
+    [/chorus|副歌/, 'chorus'],
+    [/intro|前奏/, 'intro'],
+    [/interlude|间奏/, 'interlude'],
+    [/bridge|桥/, 'bridge'],
+    [/outro|尾奏|结尾|尾声/, 'outro']
+  ];
+  function typeOfTag(raw){
+    var s = String(raw || '').toLowerCase().trim();
+    if(!s) return '';
+    for(var i = 0; i < TAG_RULES.length; i++){
+      if(TAG_RULES[i][0].test(s)) return TAG_RULES[i][1];
+    }
+    return '';
+  }
+  /* 只认独占一行的 [标签] 或 【标签】；认不出来的标签连同它下面的文字一起跳过 */
+  function splitLyrics(text){
+    var items = [], cur = null, unknown = 0, orphan = false;
+    String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function(line){
+      var m = /^\s*[\[【]([^\]】]+)[\]】]\s*$/.exec(line);
+      if(m){
+        var type = typeOfTag(m[1]);
+        if(!type){ unknown++; cur = { skip: true }; return; }
+        cur = { type: type, body: [] };
+        items.push(cur);
+        return;
+      }
+      if(!cur){ if(line.trim()) orphan = true; return; }
+      if(cur.skip) return;
+      cur.body.push(line);
+    });
+    return { items: items, unknown: unknown, orphan: orphan };
+  }
+
+  function importLyrics(text){
+    var res = splitLyrics(text);
+    var items = res.items.slice(0, MAX_SECTIONS);
+    if(!items.length){ toast('没认出段落标签，请按 [Verse]、[Chorus] 这样写'); return false; }
+
+    /* 建结构：前奏 / 间奏 / 尾奏保持锁定；普通段落可移序可删；桥按它后面跟的段落定位 */
+    var list = items.map(function(it, i){
+      var s = mkSection(it.type);
+      if(it.type === 'bridge'){
+        var next = '';
+        for(var j = i + 1; j < items.length; j++){
+          if(items[j].type !== 'bridge'){ next = items[j].type; break; }
+        }
+        s.manual = next === 'verse' ? 'beforeVerse' : next === 'prechorus' ? 'beforePC' : 'beforeChorus';
+      } else if(it.type !== 'intro' && it.type !== 'interlude' && it.type !== 'outro'){
+        s.manual = true;
+      }
+      return s;
+    });
+
+    /* 每段落到哪一版：和 02 栏同一套规则——
+       普通段落按同类第几次出现；桥看落点，且只有两个以上桥时才用第二版起 */
+    var seen = {};
+    list.forEach(function(s){ seen[s.type] = (seen[s.type] || 0) + 1; });
+    var kinds = {};
+    list.forEach(function(s){ if(s.type === 'bridge' && s.manual) kinds[s.manual] = true; });
+
+    var nth = {}, slots = [], overflow = 0;
+    list.forEach(function(s){
+      var type = s.type;
+      if(TYPE_MAP[type].noInput){ slots.push(0); return; }
+      if(type === 'bridge'){
+        if(seen.bridge < 2){ slots.push(1); return; }
+        slots.push(s.manual && s.manual === 'beforePC' && kinds.beforeVerse ? 3 : 2);
+        return;
+      }
+      nth[type] = (nth[type] || 0) + 1;
+      var cap = THIRD_TYPES[type] ? 3 : (DUAL_TYPES[type] ? 2 : 1);
+      if(nth[type] > cap){ overflow++; slots.push(0); return; }
+      slots.push(nth[type]);
+    });
+
+    /* 写文字：第 1 次进 v1，第 2 次进 v2，第 3 次进 v3；导入里没出现的类型保持原样 */
+    var alt = ensureAlt(), alt3 = ensureAlt3();
+    items.forEach(function(it, i){
+      var which = slots[i];
+      if(!which) return;
+      var body = trimmedStr((it.body || []).join('\n'));
+      if(which === 1) state.texts[it.type] = body;
+      else if(which === 2) alt[it.type] = body;
+      else alt3[it.type] = body;
+    });
+
+    /* 用到的类型按出现次数打开 v2 / v3；桥只有一段时就回到第一版 */
+    Object.keys(seen).forEach(function(type){
+      if(!DUAL_TYPES[type]) return;
+      if(type === 'bridge'){
+        state.dualOn.bridge = seen.bridge >= 2;
+        return;
+      }
+      if(seen[type] >= 2) state.dualOn[type] = true;
+      if(THIRD_TYPES[type] && seen[type] >= 3) state.thirdOn[type] = true;
+    });
+
+    state.sections = normalizeSections(list);
+    state.presetKey = detectPresetKeyOf(state.sections);
+    elContent.innerHTML = '';
+    buildCards();
+    renderStructure(); renderLyric(); updateMeta(); scheduleSave();
+
+    var note = '已拆回 ' + items.length + ' 段';
+    if(res.items.length > items.length) note += '（超过 ' + MAX_SECTIONS + ' 段，后面的没导入）';
+    if(overflow) note += '；' + overflow + ' 段超出可存版本（同类最多 v1–v3），文字没放进去';
+    if(res.unknown) note += '；' + res.unknown + ' 个标签没认出来，已跳过';
+    if(res.orphan) note += '；第一个标签前的文字已忽略';
+    toast(note);
+    return true;
+  }
+
+  function openImport(){
+    if(!elModal) return;
+    elModal.hidden = false;
+    if(elImportMsg) elImportMsg.textContent = '';
+    if(elImportText){ elImportText.value = ''; setTimeout(function(){ elImportText.focus(); }, 20); }
+  }
+  function closeImport(){ if(elModal) elModal.hidden = true; }
+  on(document.getElementById('btnImport'), 'click', openImport);
+  on(document.getElementById('importCancel'), 'click', closeImport);
+  on(document.getElementById('importGo'), 'click', function(){
+    var text = elImportText ? elImportText.value : '';
+    if(!text.trim()){ if(elImportMsg) elImportMsg.textContent = '先粘一段带段落标签的歌词进来'; return; }
+    if(importLyrics(text)) closeImport();
+  });
+  on(elModal, 'click', function(e){ if(e.target === elModal) closeImport(); });
+
+  /* ===== 作者 / 作品名（内联在稿纸上方） ===== */
+  /* 输入框回填：作者名等于默认名时留空，让占位提示「默认作者为…」接管 */
+  function syncMetaInputs(){
+    if(elWorkName && elWorkName.value !== state.workName) elWorkName.value = state.workName || '';
+    var name = (state.authorName || '').trim();
+    var show = (name === AUTHOR_DEFAULT) ? '' : name;
+    if(elAuthorName && elAuthorName.value !== show) elAuthorName.value = show;
+  }
+  /* 两个输入各自跟随自己的开关：关掉就隐藏，不占位；都关掉时整行收掉 */
+  function syncMetaArea(){
+    if(elFieldWork) elFieldWork.hidden = !state.workOn;
+    if(elFieldAuthor) elFieldAuthor.hidden = !state.authorOn;
+    if(elMetaFields) elMetaFields.hidden = !(state.workOn || state.authorOn);
+  }
+  function bindMetaInput(el, key){
+    on(el, 'input', function(){
+      state[key] = el.value.trim();
+      renderLyric(); scheduleSave();
+    });
+  }
+  bindMetaInput(elWorkName, 'workName');
+  bindMetaInput(elAuthorName, 'authorName');
+  on(elAuthorName, 'blur', function(){
+    /* 清空后仍显示占位提示，导出时会自动用默认名 */
+    if(!(elAuthorName.value || '').trim()) toast('未填作者名，将使用默认的 ' + AUTHOR_DEFAULT);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    if(elModal && !elModal.hidden) closeImport();
+  });
+
   /* ===== 初始化 ===== */
-  if(!state.presetKey) state.presetKey = detectPresetKey() || 'classic';
+  /* 认不出预设就留空（反向导入出来的自定义结构），别硬套一套预设去限制追加桥的落点 */
+  if(!state.presetKey) state.presetKey = detectPresetKey();
   /* 旧草稿里没有 [Pre-Verse] 的预设结构，统一补成默认的单 */
   if(hasPresetSegments() && presetPreverseCount() === 0) applyPreverse(true);
   buildCards();
   bindPresets();
   optCn.checked = state.showCn;
   optSkip.checked = state.skipEmpty;
+  optWork.checked = state.workOn;
+  optAuthor.checked = state.authorOn;
+  syncMetaInputs();
+  syncMetaArea();
   renderStructure();
   renderLyric();
   updateMeta();
+  historyReset();
   if(elSave) elSave.textContent = '草稿自动保存';
 })();

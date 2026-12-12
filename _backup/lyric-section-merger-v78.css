@@ -62,6 +62,10 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .btn.primary:hover{background:#ecb857}
 .btn.ghost{background:transparent;color:var(--ink-dim)}
 .btn.ghost:hover{color:var(--ink)}
+.btn[disabled]{opacity:.34;cursor:not-allowed}
+.btn[disabled]:hover{background:var(--panel-2);border-color:var(--line);color:var(--ink)}
+.btn.ghost[disabled]:hover{background:transparent;color:var(--ink-dim)}
+.top-actions .btn{min-height:28px;padding:0 10px;font-size:11.5px}
 
 /* ===== 工作区 ===== */
 .workbench{
@@ -202,13 +206,19 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .tip-i::before{content:"";position:absolute;inset:-6px;border-radius:50%}
 /* 气泡用 body 上的浮层（position:fixed），不受面板 overflow 与视口边缘裁切 */
 .tip-pop{
-  position:fixed;z-index:120;max-width:300px;padding:9px 11px;border-radius:8px;
+  position:fixed;z-index:120;max-width:320px;padding:9px 12px;border-radius:8px;
   background:#161d23;border:1px solid #2e373f;color:#cbd5dd;
   font:400 12px/1.7 var(--font-ui);letter-spacing:.01em;text-align:center;white-space:pre-line;
   box-shadow:0 12px 28px rgba(0,0,0,.5);pointer-events:none;
   opacity:0;visibility:hidden;transition:opacity .13s;
 }
 .tip-pop.is-on{opacity:1;visibility:visible}
+/* 带标题的说明气泡（如「导出规则」）：标题独占一行，条目左对齐更好读 */
+.tip-pop.has-title{max-width:388px}
+.tip-title{
+  display:block;margin:0 0 6px;padding:0 0 5px;border-bottom:1px solid #2e373f;
+  font:600 11.5px/1.4 var(--font-ui);letter-spacing:.1em;color:var(--accent);
+}
 .st-lock{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--ink-faint);opacity:.5}
 .st-lock svg{width:12px;height:12px}
 
@@ -228,7 +238,7 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .st-item.drop-after{box-shadow:inset 0 -2px 0 -1px var(--accent)}
 .st-num{font:500 10.5px/1 var(--font-mono);color:var(--ink-faint);letter-spacing:.08em;flex:0 0 auto}
 .st-tag{font:700 12px/1 var(--font-mono);color:var(--tag);letter-spacing:.02em;white-space:nowrap}
-.st-seq{font:500 10.5px/1 var(--font-mono);color:var(--ink-faint);letter-spacing:.06em}
+.st-seq{font:500 10.5px/1 var(--font-mono);color:var(--ink-faint);letter-spacing:.06em;margin-right:6px}
 .st-seq:empty{display:none}
 
 .st-actions{
@@ -256,6 +266,19 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .opt{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-size:12.5px;color:var(--ink-dim)}
 .opt input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;margin:0}
 .sheet-wrap{flex:1;min-height:0;overflow-y:auto;padding:0 16px 16px}
+/* 作者 / 作品名：内联在稿纸上方 */
+.meta-fields{display:flex;flex-wrap:wrap;gap:6px 10px;padding:0 16px 9px}
+.meta-fields[hidden]{display:none}
+.meta-field{display:inline-flex;flex-direction:column;align-items:center;gap:5px;flex:1 1 220px;min-width:0}
+.meta-field[hidden]{display:none}
+.meta-label{flex:0 0 auto;text-align:center;font:400 11.5px/1 var(--font-ui);color:var(--ink-dim);letter-spacing:.04em}
+.meta-input{
+  width:100%;min-width:0;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:5px;
+  background:var(--panel-2);color:var(--ink);font:400 12px/1 var(--font-ui);text-align:center;
+}
+.meta-input::placeholder{color:var(--ink-faint)}
+.meta-input:hover{border-color:#36414b}
+.meta-input:focus{outline:none;border-color:var(--accent-deep);box-shadow:0 0 0 2px rgba(224,166,63,.14)}
 .sheet{
   background:var(--paper);
   background-image:radial-gradient(rgba(37,33,27,.03) 1px, transparent 1px);
@@ -271,6 +294,18 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   color:rgba(37,33,27,.45);
 }
 .ly-block{padding-bottom:15px;margin-bottom:16px;border-bottom:1px dashed rgba(37,33,27,.16)}
+/* 作者信息行：贴在稿纸最上方，和第一段之间留一条虚线 */
+.ly-author{
+  margin:0 0 20px;padding-bottom:13px;border-bottom:1px dashed rgba(37,33,27,.2);
+  text-align:center;font:600 11.5px/1.6 var(--font-mono);letter-spacing:.12em;color:rgba(37,33,27,.62);
+}
+/* 作品名行：在作者行上方，字更大更醒目 */
+.ly-work{
+  margin:0 0 20px;text-align:center;   /* 与作者行之间空一行 */
+  font-family:var(--font-serif);font-size:15px;font-weight:700;line-height:1.6;letter-spacing:.06em;
+  color:var(--paper-ink);
+}
+.ly-work+.ly-author{margin-top:0}
 .ly-block:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
 .ly-tag{
   --ptag:#8a6a2f;
@@ -291,8 +326,8 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   .topbar{padding:12px 14px}
   .top-actions{width:100%;min-width:0;justify-content:space-between}
   .panel-head{height:auto;padding:12px 14px}
-  .st-item{flex-wrap:wrap;justify-content:flex-start;padding:5px 6px 5px 8px}
-  .st-actions{position:static;transform:none;margin-left:auto}
+  .st-item{flex-wrap:wrap;justify-content:center;padding:5px 6px 5px 8px}
+  .st-actions{position:static;transform:none;margin:0 auto}
   .lyric-actions{margin-left:0;width:100%}
   .lyric-actions .btn.primary,.lyric-actions .btn.ghost{flex:1 1 auto;justify-content:center}
 }
@@ -310,6 +345,10 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   .panel{height:100%;overflow:hidden}
   .panel-body,.sheet-wrap{overflow-y:auto;min-height:0}
   .panel-body{flex:1}
+  /* 03 头部按钮多，放不下就换行，别把标题压在按钮底下 */
+  .lyric-panel .panel-head{height:auto;min-height:56px;flex-wrap:wrap;gap:6px 8px;padding:8px 14px}
+  .lyric-actions{gap:6px;flex-wrap:wrap}
+  .lyric-actions .btn{min-height:26px;padding:0 8px;font-size:11px}
 }
 
 /* ===== 页脚 ===== */
@@ -332,3 +371,26 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
   box-shadow:0 10px 28px rgba(0,0,0,.45);transition:opacity .2s,transform .2s;z-index:40;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 反向导入弹窗 ===== */
+.modal{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(6,8,10,.74);backdrop-filter:blur(2px);
+}
+.modal[hidden]{display:none}
+.modal-card{
+  display:flex;flex-direction:column;gap:12px;width:min(680px,100%);max-height:min(80vh,760px);
+  padding:18px 18px 16px;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);box-shadow:0 24px 64px rgba(0,0,0,.6);
+}
+.modal-card h3{margin:0;font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--ink);text-align:center}
+.modal-hint{margin:0;font:400 12px/1.75 var(--font-ui);color:var(--ink-dim);text-align:center}
+.modal-input{
+  flex:1 1 auto;min-height:200px;max-height:46vh;resize:vertical;
+  padding:12px 14px;border:1px solid var(--line);border-radius:8px;
+  background:#0f1418;color:var(--ink);
+  font:14px/1.7 var(--font-ui);text-align:center;white-space:pre-wrap;outline:none;
+}
+.modal-input:focus{border-color:#3b444d}
+.modal-msg{margin:0;min-height:17px;font:400 11.5px/1.5 var(--font-ui);color:var(--accent);text-align:center}
+.modal-actions{display:flex;justify-content:center;gap:10px}
