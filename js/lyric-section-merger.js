@@ -43,7 +43,7 @@
   var PRESETS = {
     full:    ['intro','preverse','verse','prechorus','chorus','interlude','verse','prechorus','chorus','bridge','prechorus','chorus','outro'],
     classic: ['intro','preverse','verse','chorus','interlude','verse','chorus','bridge','chorus','outro'],
-    blank:   []
+    import:  []
   };
 
   /* ===== DOM ===== */
@@ -61,6 +61,8 @@
   var elPvSingle = document.getElementById('pvSingle');
   var elPvDual = document.getElementById('pvDual');
   var elEmpty = document.getElementById('structureEmpty');
+  var elImportEntry = document.getElementById('importEntry');
+  var elBtnImportInline = document.getElementById('btnImportInline');
   var elSheet = document.getElementById('lyricSheet');
   var elStats = document.getElementById('stats');
   var elSave = document.getElementById('saveStatus');
@@ -154,11 +156,13 @@
         });
       }
       /* 结构也恢复：上次选的预设、单/双 Pre-Verse、追加的桥都原样回来；
-         没有存档（首次打开）才用默认的「经典」 */
-      if(Array.isArray(saved.sections) && saved.sections.length){
+         [].length 为 0 也照存（「导入」预设就是空结构），只有从来没存过才用默认的「经典」 */
+      if(Array.isArray(saved.sections)){
         st.sections = normalizeSections(saved.sections.slice(0, MAX_SECTIONS));
       }
-      st.presetKey = PRESETS[saved.presetKey] ? saved.presetKey : detectPresetKeyOf(st.sections);
+      /* 旧存档里的 blank 就是现在的「导入」 */
+      var savedKey = saved.presetKey === 'blank' ? 'import' : saved.presetKey;
+      st.presetKey = PRESETS[savedKey] ? savedKey : detectPresetKeyOf(st.sections);
       st.showCn = !!saved.showCn;
       st.skipEmpty = (saved.skipEmpty === undefined) ? true : !!saved.skipEmpty;
       st.workOn = (saved.workOn === undefined) ? true : !!saved.workOn;
@@ -813,7 +817,7 @@
         state.presetKey = key;
         state.sections = normalizeSections(PRESETS[key].map(mkSection));
         renderStructure(); renderLyric(); updateMeta(); scheduleSave();
-        toast(key === 'blank' ? '已清空结构，可用反向导入，或直接追加 [Bridge] 搭' : '已套用预设结构');
+        toast(key === 'import' ? '已切到「导入」：点下方的导入按钮粘贴整首歌词' : '已套用预设结构');
       });
     });
   }
@@ -1170,6 +1174,18 @@
 
     syncBridgeChecks();
     syncPvChecks();
+    syncImportEntry();
+  }
+
+  /* 「导入」预设且还没有结构时：02 里只留一个导入按钮，
+     单/双 [Pre-Verse]、追加 [Bridge]、结构列表都先藏起来 */
+  function syncImportEntry(){
+    var on = currentPresetKey() === 'import' && !state.sections.length;
+    if(elImportEntry) elImportEntry.hidden = !on;
+    if(elPvTools) elPvTools.hidden = on;
+    if(elBridgeTools) elBridgeTools.hidden = on;
+    if(elList) elList.hidden = on;
+    if(elEmpty) elEmpty.style.display = on ? 'none' : (state.sections.length ? 'none' : 'block');
   }
 
   elList.addEventListener('click', function(e){
@@ -1758,7 +1774,7 @@
     state.sections = normalizeSections(list);
     /* 导入出来的结构都是可自由拖删的自定义段，不属于经典 / 完全，
        所以预设高亮落在「空白」这套上（＝从零起稿的底） */
-    state.presetKey = detectPresetKeyOf(state.sections) || 'blank';
+    state.presetKey = detectPresetKeyOf(state.sections) || 'import';
     elContent.innerHTML = '';
     buildCards();
     renderStructure(); renderLyric(); updateMeta(); scheduleSave();
@@ -1780,6 +1796,7 @@
   }
   function closeImport(){ if(elModal) elModal.hidden = true; }
   on(document.getElementById('btnImport'), 'click', openImport);
+  on(elBtnImportInline, 'click', openImport);
   on(document.getElementById('importCancel'), 'click', closeImport);
   on(document.getElementById('importGo'), 'click', function(){
     var text = elImportText ? elImportText.value : '';
