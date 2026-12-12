@@ -70,6 +70,9 @@ body{
 /* 顶栏「导入歌词」：淡绿的描边＋薄底，跟选中态的色阶一个路子，不抢主色 */
 .btn.import-btn{justify-content:center;color:#a7cfae;background:rgba(122,178,136,.14);border-color:rgba(122,178,136,.5)}
 .btn.import-btn:hover{color:#c2e2c8;background:rgba(122,178,136,.22);border-color:rgba(122,178,136,.75)}
+/* 「清空全部」：同一套描边＋薄底，换成红调，提示这是会清内容的动作 */
+.btn.danger-btn{justify-content:center;color:#e0a09a;background:rgba(198,92,86,.14);border-color:rgba(198,92,86,.5)}
+.btn.danger-btn:hover{color:#f0bcb6;background:rgba(198,92,86,.22);border-color:rgba(198,92,86,.75)}
 .btn[disabled]{opacity:.34;cursor:not-allowed}
 .btn[disabled]:hover{background:var(--panel-2);border-color:var(--line);color:var(--ink)}
 .btn.ghost[disabled]:hover{background:transparent;color:var(--ink-dim)}
