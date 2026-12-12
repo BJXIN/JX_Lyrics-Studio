@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=95">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=96">
 </head>
 <body>
 
@@ -136,7 +136,11 @@
     <h3 id="importTitle">导入歌词</h3>
     <button type="button" class="btn ghost modal-file" id="importFileBtn">导入 .txt</button>
     <input type="file" id="importFile" accept=".txt,text/plain" hidden>
-    <p class="modal-hint">导入或粘贴歌词内容前，请自行标注段落。</p>
+    <div class="modal-hints">
+      <p class="modal-hint">导入或粘贴歌词内容前，请自行标注段落，段落标签中英文皆可。</p>
+      <p class="modal-hint modal-hint-tags">结构段落标签：[Intro 前奏] [Interlude 间奏] [Outro 尾奏/结尾]</p>
+      <p class="modal-hint modal-hint-tags">歌词段落标签：[Pre-Verse 预主歌] [Verse 主歌] [Pre-Chorus 预副歌] [Chorus 副歌] [Bridge 桥]</p>
+    </div>
     <textarea class="modal-input" id="importText" spellcheck="false" placeholder="[Verse]
 第一段歌词……
 
@@ -150,6 +154,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=95"></script>
+<script src="js/lyric-section-merger.js?v=96"></script>
 </body>
 </html>

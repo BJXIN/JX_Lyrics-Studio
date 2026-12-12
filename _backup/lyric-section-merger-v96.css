@@ -411,6 +411,9 @@ h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em}
 .modal-card h3{margin:0;font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--ink);text-align:center}
 .modal-file{align-self:center;justify-content:center;min-width:112px}
 .modal-hint{margin:0;font:400 12px/1.75 var(--font-ui);color:var(--ink-dim);text-align:center}
+/* 说明分三行：一句引导 + 结构段落标签 + 歌词段落标签 */
+.modal-hints{display:flex;flex-direction:column;gap:2px}
+.modal-hint-tags{font-size:11.5px;line-height:1.9;color:var(--ink-faint);letter-spacing:.01em}
 .modal-input{
   flex:1 1 auto;min-height:200px;max-height:46vh;resize:vertical;
   padding:12px 14px;border:1px solid var(--line);border-radius:8px;
