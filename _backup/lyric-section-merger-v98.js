@@ -318,7 +318,7 @@
 
   /* ===== 01 段落内容卡 ===== */
   var DUAL_TYPES = { preverse: true, verse: true, prechorus: true, chorus: true, bridge: true };
-  var THIRD_TYPES = { prechorus: true, chorus: true, bridge: true };
+  var THIRD_TYPES = { verse: true, prechorus: true, chorus: true, bridge: true };
 
   function buildCards(){
     var frag = document.createDocumentFragment();
