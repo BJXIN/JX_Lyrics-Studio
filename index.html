@@ -6,7 +6,7 @@
   <title>敬新 · 歌词操作台</title>
   <!-- 图标：内联 SVG，避免额外请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' fill='%23e0a63f' text-anchor='middle'%3E%5B%5D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/lyric-section-merger.css?v=107">
+  <link rel="stylesheet" href="css/lyric-section-merger.css?v=108">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
   <section class="panel" aria-labelledby="h-content">
     <div class="panel-head">
       <h2 id="h-content">01 段落内容</h2>
-      <span class="tip-i" tabindex="0" role="note" data-tip="每换一行，歌词就换一行；第二、三段在结构出现第 2、3 处时启用；对照：同字蓝、异字红、多出的字黄、整行相同则整行绿。">!</span>
+      <span class="tip-i" tabindex="0" role="note" data-tip-title="写词与对照" data-tip="每换一行，歌词就换一行；第二、三段在结构出现第 2、3 处时启用；对照：同字蓝、异字红、多出的字黄、整行相同则整行绿。">!</span>
       <button type="button" class="btn danger-btn" id="btnReset">清空全部</button>
     </div>
     <div class="panel-body" id="contentList"></div>
@@ -45,7 +45,7 @@
   <section class="panel" aria-labelledby="h-structure">
     <div class="panel-head">
       <h2 id="h-structure">02 段落结构</h2>
-      <span class="tip-i" tabindex="0" role="note" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉；顶部「导入歌词」会把结构整份换成导入的结果并锁死，同样不能拖、不能删；01 里写好的文字都留着。">!</span>
+      <span class="tip-i" tabindex="0" role="note" data-tip-title="结构与锁定" data-tip="预设段落带锁，不能移序、不能删；追加的 [Bridge] 位置固定，只能点 ✕ 撤掉；顶部「导入歌词」会把结构整份换成导入的结果并锁死，同样不能拖、不能删；01 里写好的文字都留着。">!</span>
     </div>
     <div class="panel-body">
       <div class="presets presets-top">
@@ -53,7 +53,7 @@
         <button type="button" class="btn" data-preset="full">完全</button>
       </div>
       <div class="bridge-tools" id="pvTools">
-        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" id="pvTipI">!</span>设置 <span class="st-tag st-tag-pv">[Pre-Verse]</span></span>
+        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" id="pvTipI" data-tip-title="[Pre-Verse] 单 / 双">!</span>设置 <span class="st-tag st-tag-pv">[Pre-Verse]</span></span>
         <div class="bridge-opts">
           <div class="bridge-row">
             <button type="button" class="bridge-add pv-btn" id="pvSingle">单</button>
@@ -62,7 +62,7 @@
         </div>
       </div>
       <div class="bridge-tools" id="bridgeTools">
-        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" data-tip="序号留空＝全部；多个用「、」隔开；已经有桥的位置会自动跳过。">!</span>追加 <span class="st-tag st-tag-br">[Bridge]</span></span>
+        <span class="bridge-label"><span class="tip-i" tabindex="0" role="note" data-tip-title="追加 [Bridge]" data-tip="序号留空＝全部；多个用「、」隔开；已经有桥的位置会自动跳过。">!</span>追加 <span class="st-tag st-tag-br">[Bridge]</span></span>
         <div class="bridge-opts">
           <div class="bridge-row" data-brow="beforeVerse">
             <span class="opt-text">添加到第</span>
@@ -154,6 +154,6 @@
   </div>
 </div>
 
-<script src="js/lyric-section-merger.js?v=107"></script>
+<script src="js/lyric-section-merger.js?v=108"></script>
 </body>
 </html>
