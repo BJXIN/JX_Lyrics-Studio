@@ -1680,6 +1680,8 @@
   }
   /* 只认独占一行的 [标签] 或 【标签】；多出来的标签自动删掉，正文照留 */
   var TAG_LEAD = /^\s*[\[【]([^\]】]+)[\]】]\s*(.*)$/;
+  /* 不带括号的裸标签行：Verse / Verse 2 / 副歌： 这类整行只有标签的也认 */
+  var TAG_BARE = /^\s*(intro|interlude|outro|pre[\s-]?verse|pre[\s-]?chorus|verse|chorus|bridge|前奏|间奏|尾奏|结尾|尾声|预主歌|主歌|预副歌|副歌|桥)\s*[0-9一二三四五六七八九十]{0,2}\s*[:：]?\s*$/i;
   var TAG_ANY = /[\[【][^\[\]【】]{1,32}[\]】]/g;
   /* 正文行里夹带的标签（行首、行中、行尾）一律剥掉，顺手收掉多余空格与孤立标点 */
   function stripTags(line){
@@ -1706,6 +1708,16 @@
           if(cur) cur.body.push(rest); else orphan = true;
         }
         return;
+      }
+      /* 裸标签（不带括号）：同样开新段 */
+      var bare = TAG_BARE.exec(line);
+      if(bare){
+        var bareType = typeOfTag(bare[1]);
+        if(bareType){
+          cur = { type: bareType, body: [] };
+          items.push(cur);
+          return;
+        }
       }
       var clean = line;
       if(clean.indexOf('[') !== -1 || clean.indexOf('【') !== -1){
