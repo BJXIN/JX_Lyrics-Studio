@@ -233,7 +233,7 @@ state = {
 | 存储 | `defaultState()`、`readStore()`、`loadState()`、`scheduleSave()`、`serializeSections()/deserializeSections()/sectionFromRaw()`（结构段字段只在 `sectionFromRaw` 与 `serializeSections` 各写一遍，存档、快照、还原共用）、`isObject()`、`mergeStrings()`、`mergeFlags()` |
 | 取值工具 | `textOf / altOf / alt3Of`、`ensureAlt / ensureAlt3`、`trimmedStr`、`countLines`、`isDualOn / isThirdOn`、`nthOf(idx,type)`、`textAtSection(idx)`（核心：某段最终显示什么） |
 | 版本判定 | `bridgeThirdReady()`、`bridgeVersionOf(kind)`、`secondSlotReady()`、`thirdSlotReady()` |
-| 01 渲染 | `buildCards()`、`fillCardBody()`、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |
+| 01 渲染 | `buildCards()`、`fillCardBody()`（拼装：单栏＝`buildSecBar`＋`buildMainInput`，双栏再加 `buildSwapBtn`＋`buildVersionCol(t,2)`，三栏再多一组到 `v3`）、`buildVersionCol()`（v2/v3 共用一份）、`addGrip()`、`paintLine()/paintAlt()/paintAlt3()`、`updateMeta()` |
 | 02 渲染与交互 | `bindPresets()`、`detectPresetKeyOf()/detectPresetKey()`、`currentPresetKey()`、`setPreverseMode()/applyPreverse()`、`syncPvChecks()`、`addBridge()`、`parseNth()`、`syncBridgeChecks()`、`renderStructure()`、拖拽事件组、`seqLabelOf()`、`normalizeSections()` |
 | 03 渲染与导出 | `renderLyric()`、`titleFor(t)`、`buildLyrics()`、`copyText()/legacyCopy()`、下载与重置按钮 |
 | 作者 / 作品名 | `bindMetaInput()`（内联输入即时同步）、`syncMetaInputs()`（回填输入框）、`syncMetaArea()`（两个开关控制显隐）、`authorLine()`/`workLine()`/`metaLines()`（输出两行） |

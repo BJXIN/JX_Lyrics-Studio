@@ -451,13 +451,9 @@
     return b;
   }
 
-  function fillCardBody(body, t){
-    body.innerHTML = '';
-    var dual = !!(canDual(t.id) && isDualOn(t.id));
-    var triple = !!(dual && canThird(t.id) && isThirdOn(t.id));
-    body.classList.toggle('is-dual', dual);
-    body.classList.toggle('is-triple', triple);
-
+  /* 统计条：先摆占位数字，渲染完成后由 updateMeta() 填真实值；
+     dual 时清空按钮挪到每列标签里，这里就只放统计 */
+  function buildSecBar(t, withClear){
     var bar = document.createElement('div');
     bar.className = 'sec-bar';
     var meta = document.createElement('span');
@@ -465,7 +461,12 @@
     meta.setAttribute('data-meta', t.id);
     meta.textContent = '0 次 · 0 行 · 0 字';
     bar.appendChild(meta);
+    if(withClear) bar.appendChild(clearBtn(t.id, 0));
+    return bar;
+  }
 
+  /* 第一段（v1）的输入框 */
+  function buildMainInput(t){
     var ta = document.createElement('textarea');
     ta.className = 'sec-input';
     ta.rows = 3;
@@ -474,18 +475,103 @@
     ta.placeholder = t.ph;
     ta.value = textOf(t.id);
     ta.setAttribute('aria-label', t.label + ' 原文');
+    return ta;
+  }
+
+  /* ⇄ 互换按钮：from＝前面那一列的版本号（1 表示 v1/v2 之间，2 表示 v2/v3 之间） */
+  var CN_NUM = { 1: '一', 2: '二', 3: '三' };
+  function buildSwapBtn(t, from){
+    var isBridge = (t.id === 'bridge');
+    var to = from + 1;
+    var unit = isBridge ? '版' : '段';
+    var pair = '第' + CN_NUM[from] + unit + '与第' + CN_NUM[to] + unit;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swap-btn';
+    b.setAttribute(to === 3 ? 'data-swap3' : 'data-swap', t.id);
+    b.title = '互换' + pair;
+    b.setAttribute('aria-label', '互换 ' + t.label + ' ' + pair);
+    b.textContent = '⇄';
+    return b;
+  }
+
+  /* 第二 / 第三版的一列：标签＋清空、着色层、输入框、底部「先存着」提示。
+     v2 与 v3 以前是两份复制粘贴，这里按 ver 收成一份，只有键名和文案不同 */
+  function buildVersionCol(t, ver){
+    var isBridge = (t.id === 'bridge');
+    var isThird = (ver === 3);
+    var suffix = isThird ? '3' : '';
+
+    var col = document.createElement('div');
+    col.className = 'dual-col';
+
+    var lb = document.createElement('span');
+    lb.className = 'dual-label';
+    var lbText = document.createElement('span');
+    lbText.textContent = 'v' + ver;
+    lb.appendChild(lbText);
+    lb.appendChild(clearBtn(t.id, ver));
+
+    var box = document.createElement('div');
+    box.className = 'alt-box';
+
+    var paint = document.createElement('div');
+    paint.className = 'alt-paint';
+    paint.setAttribute('data-paint' + suffix, t.id);
+    paint.setAttribute('aria-hidden', 'true');
+
+    var ta = document.createElement('textarea');
+    ta.className = 'alt-input';
+    ta.spellcheck = false;
+    ta.setAttribute('data-alt' + suffix, t.id);
+    if(isThird){
+      ta.placeholder = isBridge
+        ? '[Verse] 前与 [Pre-Chorus] 前都有桥时，[Pre-Chorus] 前用这一版'
+        : '写结构里第三个 [' + t.label + '] 的内容，与第一段实时对照';
+      ta.value = alt3Of(t.id);
+      ta.setAttribute('aria-label', t.label + (isBridge ? ' 第三版内容，与第一版实时对照' : ' 第三段内容，与第一段实时对照'));
+    } else {
+      ta.placeholder = isBridge
+        ? '写「追加的 [Bridge]」内容，与第一版实时对照'
+        : '写结构里第二个 [' + t.label + '] 的内容，与本段实时对照';
+      ta.value = altOf(t.id);
+      ta.setAttribute('aria-label', t.label + (isBridge ? ' 第二版内容，与第一版实时对照' : ' 第二段内容，与本段实时对照'));
+    }
+    box.appendChild(paint);
+    box.appendChild(ta);
+
+    var tip = document.createElement('span');
+    tip.className = 'dual-tip';
+    tip.setAttribute('data-tip' + suffix, t.id);
+    tip.hidden = isThird ? thirdSlotReady(t.id) : secondSlotReady(t.id);
+    if(!tip.hidden){
+      tip.textContent = isThird ? thirdSlotTip(t.id, t.label) : secondSlotTip(t.id, t.label);
+    }
+
+    col.appendChild(lb);
+    col.appendChild(box);
+    col.appendChild(tip);
+    return col;
+  }
+
+  /* 卡片内容区：单栏＝统计条＋v1；双栏＝v1 列 + ⇄ + v2 列；三栏再多一列 v3 */
+  function fillCardBody(body, t){
+    body.innerHTML = '';
+    var dual = !!(canDual(t.id) && isDualOn(t.id));
+    var triple = !!(dual && canThird(t.id) && isThirdOn(t.id));
+    body.classList.toggle('is-dual', dual);
+    body.classList.toggle('is-triple', triple);
+
+    var ta = buildMainInput(t);
+    body.appendChild(buildSecBar(t, !dual));
 
     if(!dual){
-      bar.appendChild(clearBtn(t.id, 0));
-      body.appendChild(bar);
       body.appendChild(ta);
       addGrip(body);
       return;
     }
-    body.appendChild(bar);
 
-    var isBridge = (t.id === 'bridge');
-
+    /* v1 列：标签＋清空、输入框；三栏时补一条等高提示区，让三个文本框顶端对齐 */
     var colA = document.createElement('div');
     colA.className = 'dual-col';
     var lbA = document.createElement('span');
@@ -497,7 +583,6 @@
     colA.appendChild(lbA);
     colA.appendChild(ta);
     if(triple){
-      /* 三列各留一条等高提示区，文本框才能上下对齐 */
       var tipA = document.createElement('span');
       tipA.className = 'dual-tip';
       tipA.setAttribute('aria-hidden', 'true');
@@ -505,104 +590,12 @@
       colA.appendChild(tipA);
     }
 
-    var swap = document.createElement('button');
-    swap.type = 'button';
-    swap.className = 'swap-btn';
-    swap.setAttribute('data-swap', t.id);
-    swap.title = isBridge ? '互换第一版与第二版' : '互换第一段与第二段';
-    swap.setAttribute('aria-label', '互换 ' + t.label + (isBridge ? ' 第一版与第二版' : ' 第一段与第二段'));
-    swap.textContent = '⇄';
-
-    var colB = document.createElement('div');
-    colB.className = 'dual-col';
-    var lbB = document.createElement('span');
-    lbB.className = 'dual-label';
-    var lbBText = document.createElement('span');
-    lbBText.textContent = 'v2';
-    lbB.appendChild(lbBText);
-    lbB.appendChild(clearBtn(t.id, 2));
-    var boxB = document.createElement('div');
-    boxB.className = 'alt-box';
-
-    var paint = document.createElement('div');
-    paint.className = 'alt-paint';
-    paint.setAttribute('data-paint', t.id);
-    paint.setAttribute('aria-hidden', 'true');
-
-    var tb = document.createElement('textarea');
-    tb.className = 'alt-input';
-    tb.spellcheck = false;
-    tb.setAttribute('data-alt', t.id);
-    tb.placeholder = isBridge
-      ? '写「追加的 [Bridge]」内容，与第一版实时对照'
-      : '写结构里第二个 [' + t.label + '] 的内容，与本段实时对照';
-    tb.value = altOf(t.id);
-    tb.setAttribute('aria-label', t.label + (isBridge ? ' 第二版内容，与第一版实时对照' : ' 第二段内容，与本段实时对照'));
-
-    boxB.appendChild(paint);
-    boxB.appendChild(tb);
-    colB.appendChild(lbB);
-    colB.appendChild(boxB);
-    var tip = document.createElement('span');
-    tip.className = 'dual-tip';
-    tip.setAttribute('data-tip', t.id);
-    tip.hidden = secondSlotReady(t.id);
-    if(!tip.hidden) tip.textContent = secondSlotTip(t.id, t.label);
-    colB.appendChild(tip);
-
     body.appendChild(colA);
-    body.appendChild(swap);
-    body.appendChild(colB);
-
+    body.appendChild(buildSwapBtn(t, 1));
+    body.appendChild(buildVersionCol(t, 2));
     if(triple){
-      var swap2 = document.createElement('button');
-      swap2.type = 'button';
-      swap2.className = 'swap-btn';
-      swap2.setAttribute('data-swap3', t.id);
-      swap2.title = isBridge ? '互换第二版与第三版' : '互换第二段与第三段';
-      swap2.setAttribute('aria-label', '互换 ' + t.label + (isBridge ? ' 第二版与第三版' : ' 第二段与第三段'));
-      swap2.textContent = '⇄';
-
-      var colC = document.createElement('div');
-      colC.className = 'dual-col';
-      var lbC = document.createElement('span');
-      lbC.className = 'dual-label';
-      var lbCText = document.createElement('span');
-      lbCText.textContent = 'v3';
-      lbC.appendChild(lbCText);
-      lbC.appendChild(clearBtn(t.id, 3));
-
-      var boxC = document.createElement('div');
-      boxC.className = 'alt-box';
-
-      var paintC = document.createElement('div');
-      paintC.className = 'alt-paint';
-      paintC.setAttribute('data-paint3', t.id);
-      paintC.setAttribute('aria-hidden', 'true');
-
-      var tc = document.createElement('textarea');
-      tc.className = 'alt-input';
-      tc.spellcheck = false;
-      tc.setAttribute('data-alt3', t.id);
-      tc.placeholder = isBridge
-        ? '[Verse] 前与 [Pre-Chorus] 前都有桥时，[Pre-Chorus] 前用这一版'
-        : '写结构里第三个 [' + t.label + '] 的内容，与第一段实时对照';
-      tc.value = alt3Of(t.id);
-      tc.setAttribute('aria-label', t.label + (isBridge ? ' 第三版内容，与第一版实时对照' : ' 第三段内容，与第一段实时对照'));
-
-      boxC.appendChild(paintC);
-      boxC.appendChild(tc);
-      colC.appendChild(lbC);
-      colC.appendChild(boxC);
-      var tipC = document.createElement('span');
-      tipC.className = 'dual-tip';
-      tipC.setAttribute('data-tip3', t.id);
-      tipC.hidden = thirdSlotReady(t.id);
-      if(!tipC.hidden) tipC.textContent = thirdSlotTip(t.id, t.label);
-      colC.appendChild(tipC);
-
-      body.appendChild(swap2);
-      body.appendChild(colC);
+      body.appendChild(buildSwapBtn(t, 2));
+      body.appendChild(buildVersionCol(t, 3));
     }
 
     paintAlt(t.id);
