@@ -830,6 +830,15 @@
     if(state.presetKey && PRESETS[state.presetKey]) return state.presetKey;
     return detectPresetKey();
   }
+  /* 预设按钮：当前生效的那套高亮（与 [Pre-Verse] 单/双 同一种选中样式） */
+  function syncPresetButtons(){
+    var cur = currentPresetKey();
+    document.querySelectorAll('button[data-preset]').forEach(function(b){
+      var on = !!cur && b.getAttribute('data-preset') === cur;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
 
   /* ===== Pre-Verse 单 / 双 ===== */
   function presetPreverseCount(){
@@ -1057,6 +1066,7 @@
   function renderStructure(){
     /* 每次渲染都归一：前奏只留一个且在最前，尾奏只留一个且在最后 */
     state.sections = normalizeSections(state.sections);
+    syncPresetButtons();
     elList.innerHTML = '';
     elEmpty.style.display = state.sections.length ? 'none' : 'block';
     syncPins();

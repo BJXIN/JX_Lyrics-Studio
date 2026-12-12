@@ -13,7 +13,7 @@
 ```
 ├── index.html                    主页面（三栏工作台骨架 + 外链 css/js，带 ?v= 版本号）
 ├── css/
-│   └── lyric-section-merger.css  全部样式（深色录音室风 + 稿纸质感）
+│   └── lyric-section-merger.css  全部样式（深色录音室风 + 稿纸质感，按 1–9 分区：变量与基础 / 通用组件 / 顶栏 / 工作区 / 01 / 02 / 03 / 页脚弹窗 / 响应式）
 ├── js/
 │   └── lyric-section-merger.js   全部逻辑（状态、渲染、拖拽、对比着色、导出）
 ├── README.md                     本文件
